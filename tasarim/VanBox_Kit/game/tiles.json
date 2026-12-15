@@ -1,0 +1,44 @@
+[
+  {
+    "id": "tent",
+    "label": "Çadır",
+    "svg": "tent.svg",
+    "mono": "tent-mono.svg",
+    "color": "#E2A019"
+  },
+  {
+    "id": "pine",
+    "label": "Çam ağacı",
+    "svg": "pine.svg",
+    "mono": "pine-mono.svg",
+    "color": "#38833D"
+  },
+  {
+    "id": "fire",
+    "label": "Kamp ateşi",
+    "svg": "fire.svg",
+    "mono": "fire-mono.svg",
+    "color": "#E45939"
+  },
+  {
+    "id": "lantern",
+    "label": "Fener",
+    "svg": "lantern.svg",
+    "mono": "lantern-mono.svg",
+    "color": "#178A91"
+  },
+  {
+    "id": "backpack",
+    "label": "Sırt çantası",
+    "svg": "backpack.svg",
+    "mono": "backpack-mono.svg",
+    "color": "#7858B0"
+  },
+  {
+    "id": "compass",
+    "label": "Pusula",
+    "svg": "compass.svg",
+    "mono": "compass-mono.svg",
+    "color": "#337DC2"
+  }
+]

@@ -1,0 +1,14 @@
+[Unit]
+Description=VanBox video hazirlayici
+RequiresMountsFor=/srv/kutu
+
+[Service]
+Type=oneshot
+User=kutu
+Environment=PYTHONPATH=/opt/aile-kutusu
+ExecStart=/usr/bin/python3 -m kutu.video tara
+# Disk bagli degilse cikis kodu 2: hata sayilmaz
+SuccessExitStatus=2
+Nice=15
+IOSchedulingClass=idle
+CPUQuota=300%

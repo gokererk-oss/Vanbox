@@ -1,0 +1,160 @@
+/* VanBox ana sayfa ve ortak öğeler. Renkler yalnız /tokens.css'ten gelir. */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html {
+  font-family: var(--font); font-size: 16px; line-height: 1.4;
+  color: var(--text); background: var(--background);
+  -webkit-text-size-adjust: 100%;
+}
+body { margin: 0; background: var(--background); color: var(--text); }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.ikon { width: 24px; height: 24px; flex: none; }
+
+/* Logo ve tema düğmesi (oyun sayfalarında da kullanılır) */
+.logo { display: block; width: 210px; height: auto; }
+.logo-koyu { display: none; }
+:root[data-tema="koyu"] .logo-acik { display: none; }
+:root[data-tema="koyu"] .logo-koyu { display: block; }
+.tema-dugmesi {
+  display: grid; place-items: center; flex: none;
+  width: 44px; height: 44px; padding: 0; cursor: pointer;
+  color: var(--text); background: var(--card);
+  border: 1px solid var(--border); border-radius: 12px;
+}
+.tema-dugmesi .ikon { width: 22px; height: 22px; }
+.tema-dugmesi .gunes { display: none; }
+:root[data-tema="koyu"] .tema-dugmesi .ay { display: none; }
+:root[data-tema="koyu"] .tema-dugmesi .gunes { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="acik"]) .logo-acik { display: none; }
+  :root:not([data-tema="acik"]) .logo-koyu { display: block; }
+  :root:not([data-tema="acik"]) .tema-dugmesi .ay { display: none; }
+  :root:not([data-tema="acik"]) .tema-dugmesi .gunes { display: block; }
+}
+
+/* Sayfa düzeni */
+.ust, main, .alt { max-width: 1240px; margin: 0 auto; padding-left: 32px; padding-right: 32px; }
+.ust {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  column-gap: 16px; padding-top: 24px; margin-bottom: 24px;
+}
+.marka { margin: 0; line-height: 0; }
+.ust-sag { display: flex; align-items: center; gap: 12px; }
+.yerel { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 650; color: var(--accent); }
+.yerel .ikon { width: 19px; height: 19px; }
+.slogan { grid-column: 1 / -1; margin: 6px 0 0; font-size: 15px; color: var(--secondary); }
+
+/* Uyarı: yalnız gerçek sorun varsa görünür */
+.uyari {
+  display: flex; align-items: flex-start; gap: 10px; margin-bottom: 16px; padding: 13px 16px;
+  background: var(--danger-bg); color: var(--danger-text);
+  border: 1px solid var(--danger); border-radius: 14px; font-weight: 700;
+}
+.uyari .ikon { width: 23px; height: 23px; }
+.uyari p { margin: 1px 0; }
+
+/* Filmler ve Diziler (birincil), Rehberler */
+.kahramanlar { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; }
+.kahraman {
+  display: flex; align-items: center; gap: 18px; min-height: 150px; padding: 22px;
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-hero);
+}
+.kahraman.ana { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+.kahraman-ikon {
+  display: grid; place-items: center; flex: none; width: 68px; height: 68px;
+  background: var(--background); color: var(--primary); border-radius: 18px;
+}
+.kahraman.ana .kahraman-ikon { background: var(--on-primary); color: var(--primary); }
+.kahraman-ikon .ikon { width: 42px; height: 42px; }
+.kahraman-metin { display: grid; gap: 5px; flex: 1; min-width: 0; }
+.kahraman-metin strong { font-size: 27px; line-height: 1.12; }
+.kahraman-metin small { font-size: 16px; color: var(--secondary); }
+.kahraman.ana small { color: inherit; }
+.ok { width: 20px; height: 20px; }
+
+/* Bölümler ve kartlar */
+section { margin-top: 24px; }
+h2 { display: flex; align-items: center; gap: 9px; margin: 0 0 12px; font-size: 19px; }
+h2 .ikon { width: 23px; height: 23px; color: var(--primary); }
+.karolar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.oyun-karolari { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.karo {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px;
+  min-height: 100px; padding: 12px; text-align: center; font-size: 16px; font-weight: 650;
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-card);
+}
+.karo > .ikon:first-child { width: 29px; height: 29px; color: var(--primary); }
+.karo .ok { display: none; }
+.karo-metin { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.karo-metin small { font-size: 12px; font-weight: 500; color: var(--secondary); }
+
+/* Kutu Durumu */
+.durum {
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-card);
+  padding: 16px;
+}
+.durum-degerler { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.deger { display: flex; align-items: center; gap: 10px; min-height: 44px; min-width: 0; }
+.deger .ikon { width: 25px; height: 25px; color: var(--primary); }
+.deger > div { min-width: 0; }
+.deger strong { display: block; font-size: 17px; }
+.deger small { display: block; font-size: 14px; color: var(--secondary); }
+.deger small.ek { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.deger small.voltaj { color: var(--danger-text); font-weight: 650; }
+.durum-hata { margin: 0; color: var(--secondary); }
+
+/* Wi-Fi ve adres */
+.alt {
+  display: flex; justify-content: center; align-items: center; gap: 24px;
+  margin-top: 24px; padding-top: 12px; padding-bottom: 24px;
+  color: var(--secondary); font-size: 14px;
+}
+.alt span { display: flex; align-items: center; gap: 6px; min-height: 44px; }
+.alt b { color: var(--text); }
+.alt .ip { min-height: 0; white-space: nowrap; }
+.alt .ikon { width: 19px; height: 19px; color: var(--primary); }
+.alt a {
+  display: flex; align-items: center; min-height: 44px;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+
+@media (max-width: 680px) {
+  .ust, main, .alt { padding-left: 16px; padding-right: 16px; }
+  .ust { padding-top: 16px; margin-bottom: 16px; column-gap: 8px; }
+  .logo { width: 166px; }
+  .ust-sag { gap: 6px; }
+  .yerel { font-size: 12px; }
+  .yerel .ikon { display: none; }
+  .slogan { margin-top: 4px; font-size: 13px; }
+  .kahramanlar { grid-template-columns: 1fr; gap: 10px; }
+  .kahraman { min-height: 84px; padding: 14px; gap: 12px; border-radius: 18px; }
+  .kahraman.ana { min-height: 100px; }
+  .kahraman-ikon { width: 50px; height: 50px; border-radius: 14px; }
+  .kahraman-ikon .ikon { width: 31px; height: 31px; }
+  .kahraman-metin strong { font-size: 21px; }
+  .kahraman-metin small { font-size: 14px; }
+  section { margin-top: 18px; }
+  h2 { margin-bottom: 9px; font-size: 18px; }
+  .karolar, .oyun-karolari { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .karo {
+    flex-direction: row; justify-content: flex-start; text-align: left;
+    min-height: 62px; padding: 10px; gap: 8px; font-size: 14px;
+  }
+  .karo > .ikon:first-child { width: 24px; height: 24px; }
+  .karo-metin { flex: 1; }
+  .karo .ok { display: block; width: 15px; height: 15px; }
+  .karo.genis { grid-column: 1 / -1; min-height: 48px; }
+  .durum { padding: 12px; }
+  .durum-degerler { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .deger { gap: 7px; }
+  .deger .ikon { width: 22px; height: 22px; }
+  .deger strong { font-size: 15px; }
+  .deger small { font-size: 12px; }
+  .alt {
+    flex-direction: column; align-items: flex-start; gap: 0;
+    margin-top: 12px; padding-top: 0; padding-left: 20px; padding-right: 20px;
+  }
+}

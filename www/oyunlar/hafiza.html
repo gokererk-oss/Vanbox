@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Hafıza Kartları · VanBox</title>
+<meta name="theme-color" content="#074753">
+<script>try{var t=localStorage.getItem('vanbox:tema');if(t==='acik'||t==='koyu')document.documentElement.setAttribute('data-tema',t)}catch(e){}</script>
+<link rel="icon" href="/marka/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/marka/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/marka/app-icon-180.png" sizes="180x180">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/stil.css">
+<link rel="stylesheet" href="/oyunlar/ortak.css">
+<style>
+  .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+  #kartlar {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+    max-width: 440px; margin: 0 auto;
+  }
+  #kartlar.zor { max-width: 400px; }
+  #kartlar.zor .kart { aspect-ratio: 6 / 5; }
+  .kart {
+    position: relative; aspect-ratio: 1; min-width: 0; padding: 0;
+    border: 0; background: transparent; cursor: pointer; perspective: 600px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .kart .ic {
+    position: absolute; inset: 0; transition: transform 300ms ease;
+    transform-style: preserve-3d;
+  }
+  .kart.acik .ic { transform: rotateY(180deg); }
+  .kart .yuz, .kart .arka {
+    position: absolute; inset: 0; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  }
+  .kart .arka {
+    background: var(--primary); color: var(--on-primary);
+    box-shadow: inset 0 0 0 5px var(--primary), inset 0 0 0 7px rgba(255,255,255,.35);
+    font-size: 1.8rem; font-weight: 700;
+  }
+  .kart .yuz {
+    transform: rotateY(180deg); background: #fffdf7; border: 2px solid var(--border);
+  }
+  .kart .yuz svg { width: 72%; height: 72%; }
+  .kart.eslesti .yuz { border-color: var(--basari-cizgi); box-shadow: 0 0 0 3px var(--basari-cizgi); }
+</style>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="s-0" viewBox="0 0 100 100"><!-- güneş -->
+    <g stroke="#f29900" stroke-width="7" stroke-linecap="round">
+      <path d="M50 6v12M50 82v12M6 50h12M82 50h12M19 19l8 8M73 73l8 8M19 81l8-8M73 27l8-8"/>
+    </g>
+    <circle cx="50" cy="50" r="22" fill="#fbc02d"/>
+  </symbol>
+  <symbol id="s-1" viewBox="0 0 100 100"><!-- ay -->
+    <path d="M62 10 A40 40 0 1 0 90 66 A32 32 0 1 1 62 10 Z" fill="#3949ab"/>
+  </symbol>
+  <symbol id="s-2" viewBox="0 0 100 100"><!-- yıldız -->
+    <path d="M50.0 8.0 L61.2 37.6 L92.8 39.1 L68.1 58.9 L76.5 89.4 L50.0 72.0 L23.5 89.4 L31.9 58.9 L7.2 39.1 L38.8 37.6 Z" fill="#ffb300" stroke="#b07a00" stroke-width="4" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="s-3" viewBox="0 0 100 100"><!-- kalp -->
+    <path d="M50 90 C22 68 8 52 8 32 C8 18 19 9 32 9 C40 9 46 13 50 20 C54 13 60 9 68 9 C81 9 92 18 92 32 C92 52 78 68 50 90 Z" fill="#e53935"/>
+  </symbol>
+  <symbol id="s-4" viewBox="0 0 100 100"><!-- ev -->
+    <path d="M10 48 L50 12 L90 48 Z" fill="#c62828"/>
+    <rect x="20" y="46" width="60" height="44" fill="#8d6e63"/>
+    <rect x="43" y="62" width="14" height="28" fill="#4e342e"/>
+    <rect x="26" y="56" width="12" height="12" fill="#bbdefb"/>
+    <rect x="62" y="56" width="12" height="12" fill="#bbdefb"/>
+  </symbol>
+  <symbol id="s-5" viewBox="0 0 100 100"><!-- ağaç -->
+    <rect x="43" y="62" width="14" height="30" fill="#6d4c41"/>
+    <circle cx="50" cy="38" r="28" fill="#2e7d32"/>
+    <circle cx="32" cy="52" r="16" fill="#388e3c"/>
+    <circle cx="68" cy="52" r="16" fill="#388e3c"/>
+  </symbol>
+  <symbol id="s-6" viewBox="0 0 100 100"><!-- balık -->
+    <path d="M14 50 C30 24 64 22 78 50 C64 78 30 76 14 50 Z" fill="#039be5"/>
+    <path d="M74 50 L94 32 L94 68 Z" fill="#0277bd"/>
+    <circle cx="34" cy="46" r="5" fill="#fff"/><circle cx="34" cy="46" r="2.5" fill="#01303f"/>
+  </symbol>
+  <symbol id="s-7" viewBox="0 0 100 100"><!-- çiçek -->
+    <g fill="#ec407a">
+      <circle cx="50" cy="26" r="16"/><circle cx="74" cy="44" r="16"/><circle cx="64" cy="72" r="16"/>
+      <circle cx="36" cy="72" r="16"/><circle cx="26" cy="44" r="16"/>
+    </g>
+    <circle cx="50" cy="50" r="13" fill="#fdd835"/>
+  </symbol>
+  <symbol id="s-8" viewBox="0 0 100 100"><!-- şemsiye -->
+    <path d="M8 50 C8 24 28 10 50 10 C72 10 92 24 92 50 C85 44 78 44 71 50 C64 44 57 44 50 50 C43 44 36 44 29 50 C22 44 15 44 8 50 Z" fill="#8e24aa"/>
+    <path d="M50 50 V82 C50 92 36 92 36 82" fill="none" stroke="#4a148c" stroke-width="6" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="s-9" viewBox="0 0 100 100"><!-- damla -->
+    <path d="M50 8 C50 8 20 46 20 64 C20 81 33 93 50 93 C67 93 80 81 80 64 C80 46 50 8 50 8 Z" fill="#00acc1"/>
+    <ellipse cx="38" cy="66" rx="6" ry="10" fill="#fff" opacity=".5"/>
+  </symbol>
+  <symbol id="s-10" viewBox="0 0 100 100"><!-- nota -->
+    <path d="M38 76 V22 L82 12 V64" fill="none" stroke="#263238" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M38 22 L82 12 V26 L38 36 Z" fill="#263238"/>
+    <ellipse cx="28" cy="78" rx="13" ry="10" fill="#263238"/>
+    <ellipse cx="72" cy="66" rx="13" ry="10" fill="#263238"/>
+  </symbol>
+  <symbol id="s-11" viewBox="0 0 100 100"><!-- elma -->
+    <path d="M50 30 C38 20 14 22 14 50 C14 74 32 94 50 86 C68 94 86 74 86 50 C86 22 62 20 50 30 Z" fill="#7cb342"/>
+    <path d="M50 30 C50 20 54 12 60 8" fill="none" stroke="#5d4037" stroke-width="5" stroke-linecap="round"/>
+    <path d="M56 18 C64 8 78 10 80 14 C74 22 62 24 56 18 Z" fill="#33691e"/>
+  </symbol>
+</svg>
+<header class="oyun-ust">
+  <a class="oyun-marka" href="/">
+    <img class="logo logo-acik" src="/marka/logo-horizontal.svg" alt="VanBox" width="132" height="40">
+    <img class="logo logo-koyu" src="/marka/logo-white.svg" alt="VanBox" width="132" height="40">
+  </a>
+  <nav class="gezinme" aria-label="Gezinme">
+    <a href="/">← Ana sayfa</a>
+    <a href="/oyunlar/">Oyunlar</a>
+  </nav>
+  <button id="tema-dugmesi" class="tema-dugmesi" type="button" aria-label="Koyu tema" title="Koyu tema">
+    <svg class="ikon ay" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/></g></svg>
+    <svg class="ikon gunes" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></g></svg>
+  </button>
+</header>
+<main class="oyun-alani">
+  <h1>Hafıza Kartları</h1>
+  <div class="secenekler" role="group" aria-label="Zorluk">
+    <button class="dugme" type="button" data-zorluk="kolay" aria-pressed="true">Kolay (16)</button>
+    <button class="dugme" type="button" data-zorluk="zor" aria-pressed="false">Zor (24)</button>
+  </div>
+  <div class="skorlar">
+    <div class="skor"><span>Hamle</span><strong id="hamle">0</strong></div>
+    <div class="skor"><span>Bulunan</span><strong id="bulunan">0</strong></div>
+    <div class="skor"><span>En az hamle</span><strong id="en-iyi">—</strong></div>
+  </div>
+
+  <div id="kartlar" role="group" aria-label="Kartlar"></div>
+
+  <div id="mesaj" class="mesaj" role="status" hidden></div>
+  <div class="alt-dugmeler">
+    <button id="yeniden" class="dugme ana" type="button">Yeniden başla</button>
+  </div>
+</main>
+<script type="module" src="/oyunlar/hafiza.js"></script>
+<script src="/tema.js"></script>
+</body>
+</html>

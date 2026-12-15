@@ -16,7 +16,7 @@
 - Kullanıcıya görünen her metin (betik çıktıları, sorular, uyarılar, web sayfası) Türkçe.
 - Web sayfalarında dış kaynak (CDN, web fontu, harici betik) yok.
 - Yollar: içerik kökü `/srv/kutu` (`zim/`, `filmler/`, `diziler/`, `jellyfin/`); kurulum `/opt/aile-kutusu`; ayarlar `/etc/aile-kutusu/ayarlar.conf`; çalışma dosyaları `/run/aile-kutusu/`; kalıcı video durumu `/srv/kutu/.video-durum.json`.
-- Ağ: hotspot IP `10.42.0.1/24`, kısa ad `kutu.lan`, varsayılan SSID `AileKutusu`, ülke `TR`, bant `a` kanal `36` (alternatif `bg` kanal `6`), WPA2-PSK, şifre ≥ 8 karakter.
+- Ağ: hotspot IP `10.42.0.1/24`, kısa ad `kutu.lan`, varsayılan SSID `VanBox` (Task 11; önceden `AileKutusu`), ülke `TR`, bant `a` kanal `36` (alternatif `bg` kanal `6`), WPA2-PSK, şifre ≥ 8 karakter.
 - Servisler: kiwix-serve `127.0.0.1:8080` kök `/wiki`; Jellyfin `8096`, Base URL `/jellyfin`; nginx `:80` hepsinin önünde.
 - Doğrudan oynatma kuralı: video H.264 **ve** piksel biçimi `yuv420p`/`yuvj420p` **ve** yükseklik ≤ 1088 → dokunma. Aksi halde: `libx264 -preset veryfast -crf 21 -pix_fmt yuv420p -profile:v high`, yükseklik > 1080 ise `scale=-2:1080`, ses ve altyazı kopyalanır (`mov_text` → `srt`), çıktı `.mkv`.
 - Video işi: aynı anda tek dönüştürme, `Nice=15`, `IOSchedulingClass=idle`, `CPUQuota=300%`; düşük voltajda (`vcgencmd get_throttled` bit 0) duraklar.
@@ -343,6 +343,71 @@ aile-kutusu/
 
 ---
 
+### Task 9b: Video rehber arşivleri ve "Rehberler" kütüphanesi
+
+*(Kullanıcı isteği, 2026-12-15: iFixit + önemli eğitim videoları; Crash Course açık.)*
+
+**Files:**
+- Modify: `config/icerik.conf`, `kutu/video.py`, `kutu/jellyfin.py`, `sistem/samba/aile-kutusu.conf`, `ssd-hazirla.sh`, `kur.sh`, `docs/pi-kontrol-listesi.md`
+- Test: `tests/test_icerik.py`, `tests/test_video_tara.py`, `tests/test_jellyfin.py`, `tests/test_yapilandirma.py`, `tests/test_kur.py`
+
+**Interfaces:**
+- Consumes: Task 2 `listeyi_oku`; Task 4 `adaylar`; Task 6 `kutuphaneleri_ayarla`; Task 8 samba dosyası; Task 9 klasör oluşturma.
+- Produces:
+  - `config/icerik.conf` yeni bölüm `# --- Video rehberler / Video tutorials ---` (her satırda yaklaşık boyut yorumu), satırlar tam olarak:
+    - `videos          canadian-prepper_en_bugoutconcepts      # ~2.9 GB`
+    - `videos          canadian-prepper_en_preppingfood        # ~2.2 GB`
+    - `videos          canadian-prepper_en_winterprepping      # ~1.3 GB`
+    - `videos          urban-prepper_en_all                    # ~2.2 GB`
+    - `other           trueprepper.com_en_all                  # ~1.4 GB`
+    - `ted             ted_mul_natural-disaster                # ~0.7 GB`
+    - `ted             ted_mul_water                           # ~0.9 GB`
+    - `ted             ted_mul_health                          # ~7.8 GB`
+    - `ted             ted_mul_food                            # ~2.3 GB`
+    - `other           crashcourse_en_all                      # ~24.8 GB`
+    - `wikipedia       wikipedia_en_knots_maxi                 # ~10 MB`
+    - `other           scoutwiki.org_en_all_maxi               # ~30 MB`
+  - `Ayarlar.rehberler` özelliği → `kok / "rehberler"`.
+  - `video.adaylar(a)` `filmler`, `diziler` **ve** `rehberler` altında arar.
+  - `kutuphaneleri_ayarla(ist, filmler, diziler, rehberler)` üçüncü kütüphane `Rehberler`, `collectionType=homevideos`.
+  - Samba `[Rehberler]` → `/srv/kutu/rehberler`, diğer iki paylaşımla aynı ayarlar.
+  - `ssd-hazirla.sh` ve `kur.sh` `rehberler` klasörünü `filmler`/`diziler` ile aynı sahiplik ve izinle oluşturur; `kur.sh` Jellyfin `kur` çağrısına yeni yolu geçirir.
+
+- [ ] **Step 1: Failing testleri yaz:** `test_icerik_listesi_video_rehberler` (listeyi_oku sonucu yukarıdaki 12 öneki içerir, `crashcourse_en_all` yorum satırı değildir), `test_rehberler_taranir` (rehberler altındaki HEVC klip dönüştürülür), `test_kutuphaneler_rehberler` (sahte Jellyfin'de `Rehberler`/`homevideos` bir kez oluşturulur), `test_samba_rehberler` (testparm çıktısında `[Rehberler]`), `test_ssd_rehberler_klasoru` (sahte ortamda klasör oluşur).
+- [ ] **Step 2:** `pytest -q` → yeni testler FAIL.
+- [ ] **Step 3:** Değişiklikleri yap; `docs/pi-kontrol-listesi.md`'ye "Rehberler rafı görünüyor mu" maddesi.
+- [ ] **Step 4:** `pytest -q` → PASS.
+- [ ] **Step 5:** Commit: `"Video rehber arşivleri ve Rehberler kütüphanesi"`
+
+---
+
+### Task 9c: Oyunlar
+
+*(Kullanıcı isteği, 2026-12-15: sudoku, basit üçlü eşleştirme vb.)*
+
+**Files:**
+- Create: `www/oyunlar/index.html`, `www/oyunlar/ortak.css`, `www/oyunlar/sudoku.html`, `www/oyunlar/sudoku.js`, `www/oyunlar/sudoku-mantik.js`, `www/oyunlar/uclu.html`, `www/oyunlar/uclu.js`, `www/oyunlar/uclu-mantik.js`, `www/oyunlar/hafiza.html`, `www/oyunlar/hafiza.js`, `www/oyunlar/adam-asmaca.html`, `www/oyunlar/adam-asmaca.js`, `www/oyunlar/kelimeler.js`
+- Modify: `www/index.html`, `www/ana.js` veya `www/stil.css` (yalnızca "Oyunlar" bölümü için)
+- Test: `tests/web/oyun-mantik.test.mjs` (saf mantık, node:test), `tests/web/oyunlar.test.mjs` (Playwright)
+
+**Interfaces:**
+- Produces:
+  - `sudoku-mantik.js` (ES modülü): `export function bulmacaUret(zorluk: "kolay"|"orta"|"zor", rastgele?: () => number): {bulmaca: number[81], cozum: number[81]}` (boş = 0; ipucu sayısı kolay 40–45, orta 32–36, zor 26–30; **tek çözümlü**); `export function cozumSayisi(tahta: number[81], sinir = 2): number`; `export function hataliHucreler(tahta: number[81]): Set<number>`.
+  - `uclu-mantik.js`: 8×8 tahta, 6 taş türü (renk **ve** şekil farklı); `export function yeniTahta(rastgele?): number[][]` (başlangıçta hazır eşleşme yok ve en az bir geçerli hamle var); `export function eslesmeleriBul(tahta): Array<[satir, sutun]>` (yatay/dikey 3+); `export function takasGecerliMi(tahta, a, b): boolean` (komşu ve eşleşme oluşturuyor); `export function coz(tahta, rastgele?): {tahta, puan, zincir}` (patlat → düşür → doldur, zincirleme; puan = patlayan taş × 10 × zincir sırası); `export function hamleVarMi(tahta): boolean` (yoksa oyun tahtayı karıştırır).
+  - Oyun adı "Üçle Patlat": özgün ad ve görünüm; Candy Crush adı, karakterleri, bölümleri, görselleri kullanılmaz. Taşlar CSS/SVG şekiller (daire, kare, üçgen, elmas, yıldız, kalp).
+  - Hafıza Kartları: 4×4 (kolay) / 4×6 (zor), emoji yerine SVG/CSS simgeler, hamle sayacı.
+  - Adam Asmaca: `kelimeler.js` en az 150 Türkçe günlük kelime (büyük harf, Türk alfabesi `ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ`), ekran klavyesi, 6 hak; `İ/I` doğru eşlenir (`toLocaleUpperCase("tr")`).
+  - Hepsi: Türkçe, dokunmatik öncelikli (en az 44 px hedefler), 390×844'te yatay kaydırma yok, dış istek yok, en iyi skor `localStorage` (`oyun:<ad>:enIyi`), her sayfada "← Ana sayfa" ve "Oyunlar" bağlantısı; `www/oyunlar/index.html` dört oyun kartı.
+  - Ana sayfaya "Oyunlar" bölümü (Bilgi'den sonra, Kutu Durumu'ndan önce) → `/oyunlar/`.
+
+- [ ] **Step 1: Failing testleri yaz:** `oyun-mantik.test.mjs`: üç zorlukta 5'er bulmaca → `cozumSayisi(bulmaca) === 1`, ipucu sayısı aralıkta, `cozum` geçerli sudoku; `hataliHucreler` satır/sütun/kutu çakışmasını bulur; Üçle Patlat: `yeniTahta` 50 kez → hazır eşleşme yok ve `hamleVarMi` true; bilinen tahtada `eslesmeleriBul` doğru koordinatlar; `takasGecerliMi` komşu olmayan/eşleşmesiz takası reddeder; `coz` sonrası tahtada eşleşme ve boş hücre yok, zincir puanı doğru. `oyunlar.test.mjs`: her oyun sayfası açılır, konsol hatası yok, dış istek yok, mobilde yatay kaydırma yok; sudoku'da bir hücreye yanlış rakam girilince hata işareti; adam asmaca'da harfe basınca harf devre dışı kalır; ana sayfada `/oyunlar/` bağlantısı.
+- [ ] **Step 2:** `node --test "tests/web/*.test.mjs"` → yeni testler FAIL.
+- [ ] **Step 3:** Oyunları yaz; mantık modülleri DOM'a dokunmaz.
+- [ ] **Step 4:** Testler PASS; her oyunun mobil ekran görüntüsünü al (`deviceScaleFactor: 2`) ve kontrol et.
+- [ ] **Step 5:** Commit: `"Oyunlar: Sudoku, Üçle Patlat, Hafıza Kartları, Adam Asmaca"`
+
+---
+
 ### Task 10: Belgeler
 
 **Files:**
@@ -352,7 +417,7 @@ aile-kutusu/
 **Interfaces:**
 - Consumes: tüm betik adları ve adresler.
 - Produces:
-  - `README.md` (Türkçe): ne olduğu, alışveriş listesi (Pi 5 4 GB, **5 V/5 A resmi 27 W adaptör**, resmi kasa, 2 TB USB 3 SSD, 32 GB microSD, isteğe bağlı USB Wi-Fi), kurulum adımları (tasarım §7.7 sırası, tam komutlarla), güncelleme (`git pull && sudo ./kur.sh`), sorun giderme (`durum.sh` çıktısındaki her uyarının anlamı), lisans/NOTICE.
+  - `README.md` (Türkçe): ne olduğu, alışveriş listesi (Pi 5 4 GB, **5 V/5 A resmi 27 W adaptör**, resmi kasa, 1 TB veya üzeri USB 3 SSD (kendi güç kablosu olmayan), 32 GB microSD, isteğe bağlı USB Wi-Fi), kurulum adımları (tasarım §7.7 sırası, tam komutlarla), güncelleme (`git pull && sudo ./kur.sh`), sorun giderme (`durum.sh` çıktısındaki her uyarının anlamı), lisans/NOTICE.
   - `docs/kullanim.md` (aile için, teknik terim yok): Wi-Fi'ye bağlanma; ana sayfa; Vikipedi'de arama; Filmler ve Diziler'de profil seçme; **Windows'ta** ve **Mac'te** "Filmler"/"Diziler" klasörünü açıp dosya sürükleme (adım adım; adres `\\kutu.lan` / `smb://kutu.lan`, kullanıcı `kutu`); adlandırma örnekleri (tasarım §7.5); altyazı `.tr.srt`; "Kutu yedek değildir"; afişler için ara sıra kablo/Wi-Fi ile internet; kutuyu kapatma (`sudo poweroff` veya fişten — ama tercihen kapatarak).
 
 - [ ] **Step 1: Failing test yaz:** `test_readme_komutlari_gercek` — README'deki her `sudo ./<betik>` adı depoda var; `test_kullanim_iki_isletim_sistemi` — `kullanim.md` "Windows" ve "Mac" başlıklarını ve `\\kutu.lan`, `smb://kutu.lan` içerir.
@@ -360,6 +425,31 @@ aile-kutusu/
 - [ ] **Step 3:** Belgeleri yaz.
 - [ ] **Step 4:** `pytest tests/ -v` ve `node --test tests/web/` → hepsi PASS.
 - [ ] **Step 5:** Commit: `"Kurulum ve kullanım belgeleri"`
+
+---
+
+### Task 11: VanBox tasarımının uygulanması
+
+*(Kullanıcı tasarım kiti, 2026-12-15: `tasarim/VanBox_Kit/` — README.md, AGENT_PROMPT.md, tokens.json, ui/tokens.css, ui/index.html prototipi ve ekran görüntüleri, brand/, icons/, game/.)*
+
+**Files:**
+- Create: `tasarim/VanBox_Kit/**` (kitin kendisi, kaynak olarak), `www/marka/` (kullanılan logo/ikon/favicon/PNG'ler), `www/ikonlar/` veya inline SVG, `www/tokens.css`, `www/manifest.webmanifest`, `www/oyunlar/taslar/` (6 kamp taşı + mono)
+- Modify: `www/index.html`, `www/stil.css`, `www/ana.js`, `www/oyunlar/*` (ortak görünüm + Üçle Patlat taşları), `kutu/jellyfin.py` (marka: LoginDisclaimer + CustomCss), `kur.sh` (varsayılan SSID `VanBox`), `icerik-indir.sh` (R23), `README.md`, `docs/kullanim.md`, `docs/pi-kontrol-listesi.md`, ilgili testler
+
+**Interfaces / kararlar:**
+- Kullanıcıya görünen ad **VanBox**, slogan "Yolculukta bilgi ve eğlence hep yanında.", varsayılan SSID `VanBox`, adres `http://kutu.lan`. İç adlar (yollar, `kutu` paketi, nmcli bağlantı adı, depo klasörü) değişmez (R21).
+- Renk kaynağı tek: `www/tokens.css` (kitteki `ui/tokens.css`'ten); açık/koyu tema, varsayılan sistem teması, kullanıcı seçimi `localStorage` (`vanbox:tema`); oyun sayfaları da aynı tokenları kullanır.
+- Ana sayfa sırası (kit AGENT_PROMPT): uyarı (yalnız gerçek uyarı) → Filmler ve Diziler (birincil, `/jellyfin/`) → Rehberler (`/jellyfin/` — Jellyfin'de Rehberler rafı) → Bilgi (hızlı kartlar R22 + "Tüm arşivler" `/wiki/`) → Oyunlar (4 oyun, doğrudan oyun sayfalarına) → Kutu Durumu (gerçek veriler; null → "bilinmiyor") → Wi-Fi/adres.
+- Üçle Patlat: `game/tiles.json` eşlemesiyle 6 kamp taşı SVG'si; sabit benzersiz ID; "Tek renk" seçeneği (localStorage) mono varyantlara geçirir; oyun mantığı (uclu-mantik.js) değişmez.
+- Favicon/apple-touch-icon/manifest yolları `/marka/...`; service worker yok.
+- Jellyfin: `/System/Configuration/branding` → `LoginDisclaimer` = "VanBox — Yolculukta bilgi ve eğlence hep yanında.", `CustomCss` VanBox renkleri (+ `/marka/logo-horizontal.svg` giriş ekranında); idempotent; sahte sunucuda test.
+- R23: `icerik-indir.sh` varsayılan liste olarak betiğin yanındaki `config/icerik.conf`'u kullanır (yoksa `/opt/aile-kutusu/config/icerik.conf`).
+
+- [ ] **Step 1: Failing testleri yaz/güncelle:** ana sayfa: başlıkta VanBox logosu ve slogan, bölüm sırası, tema düğmesi (tıklayınca `data-tema` değişir ve kalıcı), null durum alanları "bilinmiyor", R22 hızlı kartlar (yüklü kitaplara göre görünür/gizli, İngilizce alt yazısı), dış istek yok, 390×844 taşma yok, favicon/manifest bağlantıları geçerli dosyalara gider; Üçle Patlat: 6 farklı taş görseli, tek renk modu; Jellyfin marka çağrısı; kur.sh varsayılan SSID VanBox; icerik-indir.sh varsayılan liste; belgeler testleri (kullanim.md etiketleri yeni sayfada var).
+- [ ] **Step 2:** Testler FAIL.
+- [ ] **Step 3:** Uygula.
+- [ ] **Step 4:** `python3 -m pytest -q`, `node --test "tests/web/*.test.mjs"` PASS; açık/koyu, mobil/masaüstü ekran görüntüleri (ana sayfa + Üçle Patlat) alınır ve kitteki `ui/*.png` ile karşılaştırılır.
+- [ ] **Step 5:** Commit: `"VanBox tasarımı"`
 
 ---
 

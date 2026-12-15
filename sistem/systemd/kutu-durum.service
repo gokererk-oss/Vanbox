@@ -1,0 +1,7 @@
+[Unit]
+Description=VanBox durum toplayici
+
+[Service]
+Type=oneshot
+Environment=PYTHONPATH=/opt/aile-kutusu
+ExecStart=/usr/bin/python3 -m kutu.durum yaz

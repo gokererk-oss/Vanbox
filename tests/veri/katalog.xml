@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:opds="http://opds-spec.org/2010/catalog">
+  <title>Kiwix kütüphanesi (örnek)</title>
+  <entry>
+    <title>Vikipedi (Türkçe)</title>
+    <name>wikipedia_tr_all_maxi</name>
+    <link rel="http://opds-spec.org/acquisition/open-access" type="application/x-zim" href="https://download.kiwix.org/zim/wikipedia/wikipedia_tr_all_maxi_2026-08.zim.meta4" length="9500000000" />
+  </entry>
+  <entry>
+    <title>Vikipedi (Türkçe)</title>
+    <name>wikipedia_tr_all_maxi</name>
+    <link rel="http://opds-spec.org/acquisition/open-access" type="application/x-zim" href="https://download.kiwix.org/zim/wikipedia/wikipedia_tr_all_maxi_2026-10.zim.meta4" length="9876543210" />
+  </entry>
+  <entry>
+    <title>Wikipedia (English)</title>
+    <name>wikipedia_en_all_maxi</name>
+    <link rel="http://opds-spec.org/acquisition/open-access" type="application/x-zim" href="https://download.kiwix.org/zim/wikipedia/wikipedia_en_all_maxi_2026-09.zim.meta4" length="120000000000" />
+  </entry>
+  <entry>
+    <title>WikiMed</title>
+    <name>wikipedia_en_medicine_maxi</name>
+    <link rel="http://opds-spec.org/acquisition/open-access" type="application/x-zim" href="https://download.kiwix.org/zim/wikipedia/wikipedia_en_medicine_maxi_2026-10.zim.meta4" length="2100000000" />
+  </entry>
+</feed>
