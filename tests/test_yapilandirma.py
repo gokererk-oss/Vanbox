@@ -140,6 +140,16 @@ def test_jellyfin_dropin():
                    "JELLYFIN_LOG_DIR=/srv/kutu/jellyfin/gunluk"]
 
 
+def test_nginx_css_js_onbellek_tazelenir():
+    metin = (SISTEM / "nginx" / "aile-kutusu.conf").read_text()
+    blok = re.search(r"location ~\* \\\.\(css\|js\)\$ \{(.*?)\}", metin, re.S)
+    assert blok, "css/js için location yok"
+    assert 'add_header Cache-Control "no-cache";' in blok.group(1)
+    # Düzenli ifade konumu vekil isteklerini (Kiwix/Jellyfin CSS/JS) yakalamasın
+    assert "location ^~ /wiki/ {" in metin
+    assert "location ^~ /jellyfin {" in metin
+
+
 def test_nginx_yonlendirme_ve_proxy():
     metin = (SISTEM / "nginx" / "aile-kutusu.conf").read_text()
     assert "location = /jellyfin {\n        return 302 /jellyfin/;" in metin

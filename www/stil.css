@@ -114,6 +114,7 @@ h2 .ikon { width: 23px; height: 23px; color: var(--primary); }
 }
 .alt span { display: flex; align-items: center; gap: 6px; min-height: 44px; }
 .alt b { color: var(--text); }
+.alt .ip { min-height: 0; white-space: nowrap; }
 .alt .ikon { width: 19px; height: 19px; color: var(--primary); }
 .alt a {
   display: flex; align-items: center; min-height: 44px;

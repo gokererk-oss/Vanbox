@@ -16,6 +16,7 @@ class SahteJellyfin:
         self.anahtarlar: list[dict] = []
         self.ag = {"BaseUrl": "", "EnableHttps": False}
         self.marka = {"LoginDisclaimer": "", "CustomCss": "", "SplashscreenEnabled": False}
+        self.marka_hatasi = False  # True: branding uç noktası 500 döner
         self.istekler: list[dict] = []
         self.yenilemeler = 0
         self._sayac = 0
@@ -139,6 +140,8 @@ class SahteJellyfin:
             self.ag = govde
             return 204, None
         if yol == "/System/Configuration/branding":
+            if self.marka_hatasi:
+                return 500, {"hata": "sunucu hatası"}
             if yontem == "GET":
                 return 200, dict(self.marka)
             self.marka = govde

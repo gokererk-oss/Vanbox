@@ -169,6 +169,33 @@ def test_marka_ayarla_bir_kez(sahte):
     assert _yollar(sahte)[n:] == [("GET", "/System/Configuration/branding")]
 
 
+def test_marka_css_yalniz_giris_sayfasinda():
+    import re
+    css = jellyfin.MARKA_CSS
+    govde = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    seciciler = [x.strip() for x in re.findall(r"([^{}]+)\{", govde)]
+    assert seciciler
+    for secici in seciciler:
+        for parca in secici.split(","):
+            assert parca.strip().startswith("#loginPage"), parca
+
+
+def test_kur_marka_hatasi_kurulumu_durdurmaz(sahte, kur_ortami, capsys):
+    sahte.marka_hatasi = True
+    kod = jellyfin.main(["kur", "--url", sahte.url, "--yonetici", "baba",
+                         "--aile", "Ali"], bekleme=5)
+    assert kod == 10
+    assert sahte.ag["BaseUrl"] == "/jellyfin"
+    assert kur_ortami.read_text().strip() == "anahtar1"
+    assert "Jellyfin görünüm ayarı yapılamadı, devam ediliyor" in capsys.readouterr().out
+    yollar = _yollar(sahte)
+    assert yollar.index(("POST", "/System/Configuration/network")) < \
+        yollar.index(("GET", "/System/Configuration/branding"))
+    sahte.marka_hatasi = False
+    assert jellyfin.main(["kur", "--url", sahte.url, "--yonetici", "baba"], bekleme=5) == 0
+    assert sahte.marka["LoginDisclaimer"].startswith("VanBox")
+
+
 def test_marka_ayarla_eski_yaziyi_duzeltir(sahte):
     sahte.marka["LoginDisclaimer"] = "Aile Kutusu"
     ist = jellyfin.Istemci(sahte.url, "t")
@@ -250,9 +277,14 @@ def test_kur_ikinci_calistirma_base_url_yonlendirmesi(kur_ortami):
         assert len(s.klasorler) == 3
         assert len(s.anahtarlar) == 1
         assert not [i for i in yeni if i["yontem"] == "POST"
-                    and i["yol"].endswith(("/Users/New", "/VirtualFolders", "/Auth/Keys",
-                                           "/Configuration/branding"))]
+                    and i["yol"].endswith(("/Users/New", "/VirtualFolders", "/Auth/Keys"))]
+        # Sahte sunucu Base URL'yi hemen uygular (gerçeği yeniden başlatınca); ilk
+        # çalıştırmadaki marka isteği yönlendirmeye takılır, ikincide yazılır.
         assert s.marka["LoginDisclaimer"].startswith("VanBox")
+        n = len(s.istekler)
+        assert jellyfin.main(arg, bekleme=5) == 0
+        assert not [i for i in s.istekler[n:] if i["yontem"] == "POST"
+                    and i["yol"].endswith("/Configuration/branding")]
     finally:
         s.kapat()
 

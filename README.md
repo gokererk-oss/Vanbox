@@ -92,7 +92,10 @@ kullanmayın: kurulum Wi-Fi'yi yeniden yapılandırır ve bağlantınız kopar.
    (kullanıcı adı `kutu`), Jellyfin yönetici adı ve şifresi, aile üyelerinin adları
    (ör. `Ayşe, Ali`; `Misafir` profili kendiliğinden eklenir). USB Wi-Fi takılıysa ev Wi-Fi'si de sorulur.
    İlk kurulumda Samba şifresi ve Jellyfin yönetici adı zorunludur. Yeniden kurulumda boş
-   bırakılabilirler: Samba şifresi değişmez, Jellyfin ayarları atlanır.
+   bırakılabilirler: Samba şifresi değişmez, Jellyfin ayarları atlanır. VanBox giriş ekranı
+   (Jellyfin'deki logo ve "VanBox — …" yazısı) da Jellyfin ayarlarıyla birlikte yapılır; yalnız
+   Jellyfin yönetici adı ve şifresi girildiğinde uygulanır. Eski bir kurulumu VanBox görünümüne
+   geçirirken `sudo ./kur.sh` sırasında yönetici adını ve şifresini girin.
 6. **Arşivleri indirin.** Saatler sürebilir; kesilirse aynı komutla kaldığı yerden devam eder.
 
    ```

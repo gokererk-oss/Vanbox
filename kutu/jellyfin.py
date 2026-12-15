@@ -16,7 +16,8 @@ from kutu import ayarlar
 
 UYGULAMA = "AileKutusu"  # iç ad: API anahtarı bu adla bulunur, değiştirmeyin
 MARKA_YAZISI = "VanBox — Yolculukta bilgi ve eğlence hep yanında."
-# Giriş ekranı: VanBox logosu (nginx /marka/ altından sunar) ve ana renk (tokens.css --primary).
+# Yalnız giriş ekranı (#loginPage): VanBox logosu (nginx /marka/ altından sunar) ve
+# ana renk (tokens.css --primary). Diğer Jellyfin sayfalarına dokunulmaz.
 MARKA_CSS = """/* VanBox (kur.sh yazar; elle değişiklikler bir sonraki kurulumda silinir) */
 #loginPage .padded-left.padded-right.padded-bottom-page::before {
   content: ""; display: block; height: 4.5em; max-width: 18em; margin: 1.5em auto 1em;
@@ -24,8 +25,8 @@ MARKA_CSS = """/* VanBox (kur.sh yazar; elle değişiklikler bir sonraki kurulum
   background: #F7F5F1 url("/marka/logo-horizontal.svg") no-repeat center;
   background-size: contain; background-origin: content-box;
 }
-.button-submit:not([disabled]) { background-color: #236C6A; color: #FFFFFF; }
-.emby-checkbox:checked + span + .checkboxOutline { background-color: #236C6A; border-color: #236C6A; }
+#loginPage .button-submit:not([disabled]) { background-color: #236C6A; color: #FFFFFF; }
+#loginPage .emby-checkbox:checked + span + .checkboxOutline { background-color: #236C6A; border-color: #236C6A; }
 """
 _YETKI = ('MediaBrowser Client="AileKutusu", Device="kutu", '
           'DeviceId="aile-kutusu", Version="1.0"')
@@ -257,13 +258,17 @@ def _kur(args: argparse.Namespace, bekleme: float) -> int:
         kutuphaneleri_ayarla(ist, a.filmler, a.diziler, a.rehberler)
         print("API anahtarı hazırlanıyor...")
         _anahtari_yaz(Path(a.jellyfin_anahtar), api_anahtari(ist))
-        print("Giriş ekranı VanBox markasıyla ayarlanıyor...")
-        marka_ayarla(ist)
         print("Temel adres (/jellyfin) ayarlanıyor...")
         degisti = base_url_ayarla(ist)
     except (JellyfinHatasi, OSError, KeyError, TypeError, ValueError) as e:
         print(f"Hata: Jellyfin kurulumu başarısız: {e}", file=sys.stderr)
         return 1
+    # Görünüm (VanBox giriş ekranı) isteğe bağlıdır: hata kurulumu durdurmaz.
+    print("Giriş ekranı VanBox markasıyla ayarlanıyor...")
+    try:
+        marka_ayarla(ist)
+    except (JellyfinHatasi, OSError, KeyError, TypeError, ValueError) as e:
+        print(f"Uyarı: Jellyfin görünüm ayarı yapılamadı, devam ediliyor ({e}).")
     if degisti:
         print("Temel adres değişti; Jellyfin'in yeniden başlatılması gerekiyor.")
         return 10

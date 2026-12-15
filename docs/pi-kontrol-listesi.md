@@ -66,9 +66,15 @@ Komutlar Pi'ye SSH ile (Ethernet üzerinden) bağlıyken yazılır.
 - [ ] **Giriş ekranında profiller**
   - Nasıl: `http://kutu.lan/jellyfin` adresini açın.
   - İyi sonuç: Arayüz Türkçe; giriş ekranında aile üyelerinin adları ve `Misafir`
-    görünüyor; Misafir şifresiz giriyor. Yönetici şifreyle giriyor. Giriş ekranında
-    VanBox logosu ve "VanBox — Yolculukta bilgi ve eğlence hep yanında." yazısı var;
-    giriş düğmesi VanBox yeşili.
+    görünüyor; Misafir şifresiz giriyor. Yönetici şifreyle giriyor.
+- [ ] **VanBox giriş ekranı**
+  - Nasıl: `http://kutu.lan/jellyfin` giriş ekranına bakın. Bu görünüm yalnız `sudo ./kur.sh`
+    sırasında Jellyfin yönetici adı ve şifresi girildiğinde uygulanır; yeniden kurulumda yönetici
+    adını boş bıraktıysanız `sudo ./kur.sh`'yi yönetici adı ve şifresiyle yeniden çalıştırın.
+  - İyi sonuç: VanBox logosu (açık zemin üzerinde) ve "VanBox — Yolculukta bilgi ve eğlence hep
+    yanında." yazısı var; giriş düğmesi VanBox yeşili. Diğer Jellyfin sayfalarının görünümü
+    değişmemiş. Kurulum çıktısında "Jellyfin görünüm ayarı yapılamadı" uyarısı çıktıysa filmler
+    yine çalışır; yalnız bu görünüm eksik kalır.
 - [ ] **Jellyfin verisi SSD'de (SD kartta değil)**
   - Nasıl:
     - `systemctl show jellyfin -p Environment -p EnvironmentFiles`

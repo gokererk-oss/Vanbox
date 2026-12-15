@@ -258,6 +258,9 @@ test('Wi-Fi adı ve adres alt bilgide', async () => {
   const s = await ac('durum-ornek.json');
   assert.equal(await s.locator('#wifi-adi').innerText(), 'AileKutusu'); // durum.json'dan
   assert.equal(await s.getByRole('link', { name: 'http://kutu.lan' }).getAttribute('href'), 'http://kutu.lan');
+  const alt = (await s.locator('footer').textContent()).replace(/\s+/g, ' ');
+  assert.match(alt, /http:\/\/kutu\.lan · http:\/\/10\.42\.0\.1/);
+  assert.ok(await s.getByText('· http://10.42.0.1').isVisible());
   await s.kapat();
   const s2 = await ac(null);
   assert.equal(await s2.locator('#wifi-adi').innerText(), 'VanBox');
@@ -347,6 +350,7 @@ test('favicon, apple-touch-icon ve manifest geçerli dosyalara gider', async () 
   assert.equal(manifest.name, 'VanBox');
   assert.equal(manifest.start_url, '/');
   assert.equal(manifest.lang, 'tr');
+  assert.equal(manifest.display, 'minimal-ui'); // /wiki/ sayfalarından geri dönülebilsin
   assert.ok(manifest.icons.length >= 3);
   for (const ikon of manifest.icons) {
     assert.match(ikon.src, /^\/marka\//);

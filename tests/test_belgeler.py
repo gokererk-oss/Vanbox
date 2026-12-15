@@ -18,6 +18,14 @@ def test_urun_adi_vanbox():
     assert "**VanBox**" in KULLANIM
 
 
+def test_jellyfin_markasi_yalniz_yonetici_girilince():
+    # kutu.jellyfin kur (marka dahil) yalnız Jellyfin yönetici adı/şifresi girilince çalışır.
+    for ad, metin in (("README.md", README), ("pi-kontrol-listesi.md", KONTROL)):
+        assert "VanBox giriş ekranı" in metin, ad
+        bolum = metin[metin.index("VanBox giriş ekranı"):][:400]
+        assert "yönetici" in bolum, ad
+
+
 def test_readme_icerik_listesi_varsayilan():
     # icerik-indir.sh depodaki config/icerik.conf'u kendiliğinden kullanır (R23).
     assert "icerik-indir.sh config/icerik.conf" not in README
