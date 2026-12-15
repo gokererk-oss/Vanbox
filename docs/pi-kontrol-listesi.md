@@ -1,0 +1,110 @@
+# Gerçek Pi üzerinde kontrol listesi
+
+Betikler ve sayfalar Pi dışında test edildi; aşağıdakiler ancak gerçek Raspberry Pi 5
+üzerinde doğrulanabilir. `sudo ./kur.sh` bittikten sonra sırayla deneyin. Her maddede
+**Nasıl:** ne yapacağınızı, **İyi sonuç:** neyi görmeniz gerektiğini anlatır.
+Komutlar Pi'ye SSH ile (Ethernet üzerinden) bağlıyken yazılır.
+
+## 1. Kurulum özeti
+
+- [ ] **Durum özeti temiz**
+  - Nasıl: `sudo ./durum.sh`
+  - İyi sonuç: Disk boş/toplam alanı yazıyor; Vikipedi (Kiwix), Filmler (Jellyfin),
+    Web sunucusu ve Ağ klasörleri (Samba) önünde ✓ var; "Her şey yolunda." yazıyor.
+    (Henüz arşiv indirilmediyse Kiwix ✗ olabilir; 4. maddeden sonra ✓ olmalı.)
+- [ ] **SSD hızlı porta takılı, güç yeterli**
+  - Nasıl: `sudo ./durum.sh` uyarılarına bakın; ayrıca `vcgencmd get_throttled`
+  - İyi sonuç: "SSD yavaş porta takılı", "Adaptör 5 A bildirmiyor", "Güç yetersiz"
+    uyarıları yok; `throttled=0x0`.
+- [ ] **Günlükler SD karta yazılmıyor**
+  - Nasıl: `journalctl --header | grep -m1 'File path'`
+  - İyi sonuç: yol `/run/log/journal/...` ile başlıyor (`/var/log/journal` değil).
+
+## 2. Wi-Fi ağı
+
+- [ ] **Ağ görünüyor**
+  - Nasıl: Telefonun Wi-Fi listesini açın.
+  - İyi sonuç: Kurulumda verdiğiniz ağ adı (varsayılan `AileKutusu`) listede.
+    Görünmüyorsa telefon 5 GHz desteklemiyor olabilir: `/etc/aile-kutusu/ayarlar.conf`
+    içinde `WIFI_BANT='bg'` yapıp `sudo ./kur.sh`'yi yeniden çalıştırın.
+- [ ] **Telefon bağlanıyor**
+  - Nasıl: Ağa kurulum şifresiyle bağlanın; telefonun Wi-Fi ayrıntılarında IP adresine bakın.
+  - İyi sonuç: Bağlantı kuruluyor, telefon `10.42.0.x` adresi alıyor.
+    Pi'de `nmcli -f GENERAL.STATE connection show AileKutusu` → `activated`.
+
+## 3. Ana sayfa
+
+- [ ] **`kutu.lan` açılıyor**
+  - Nasıl: Wi-Fi'ye bağlı telefonda tarayıcıya `http://kutu.lan` yazın; sonra `http://10.42.0.1` deneyin.
+  - İyi sonuç: İkisi de Türkçe Aile Kutusu ana sayfasını açıyor; "Kutu durumu"
+    bölümünde boş alan ve sıcaklık görünüyor.
+
+## 4. Vikipedi (Kiwix)
+
+- [ ] **Arama çalışıyor**
+  - Nasıl: `sudo ./icerik-indir.sh` bittikten sonra ana sayfadan Vikipedi'yi açın,
+    arama kutusuna `Ankara` yazın.
+  - İyi sonuç: Sonuç listesi geliyor, makale resimleriyle açılıyor; adres `http://kutu.lan/wiki/...`.
+
+## 5. Filmler ve diziler (Jellyfin)
+
+- [ ] **Giriş ekranında profiller**
+  - Nasıl: `http://kutu.lan/jellyfin` adresini açın.
+  - İyi sonuç: Arayüz Türkçe; giriş ekranında aile üyelerinin adları ve `Misafir`
+    görünüyor; Misafir şifresiz giriyor. Yönetici şifreyle giriyor.
+- [ ] **Jellyfin verisi SSD'de (SD kartta değil)**
+  - Nasıl:
+    - `systemctl show jellyfin -p Environment -p EnvironmentFiles`
+    - `sudo tr '\0' '\n' < /proc/$(systemctl show -p MainPID --value jellyfin)/environ | grep JELLYFIN_`
+    - `sudo ls /srv/kutu/jellyfin/veri`
+  - İyi sonuç: `EnvironmentFiles=` satırında `/etc/aile-kutusu/jellyfin.env` var
+    (`Environment=` satırı yalnızca birim dosyasındaki değerleri gösterir; ortam
+    dosyasındakileri göstermez). Çalışan süreçte
+    `JELLYFIN_DATA_DIR=/srv/kutu/jellyfin/veri` ve
+    `JELLYFIN_CACHE_DIR=/srv/kutu/jellyfin/onbellek` yazıyor.
+    `/srv/kutu/jellyfin/veri` içinde `data`, `metadata` gibi klasörler var.
+- [ ] **Kütüphaneler**
+  - Nasıl: Yönetici olarak Pano → Kütüphaneler.
+  - İyi sonuç: `Filmler` (`/srv/kutu/filmler`) ve `Diziler` (`/srv/kutu/diziler`) var.
+- [ ] **H.264 film doğrudan oynuyor**
+  - Nasıl: H.264 bir filmi telefonda/bilgisayarda oynatın; oynatıcıda ayarlar (⚙) →
+    "Oynatma bilgisi" (*Playback Info*).
+  - İyi sonuç: Oynatma yöntemi **Doğrudan oynatma** (*Direct Play*). "Kod dönüştürme"
+    (*Transcoding*) yazmamalı. Pi'de `pgrep -a ffmpeg` Jellyfin'e ait bir ffmpeg göstermiyor.
+- [ ] **3 cihazda aynı anda 1080p**
+  - Nasıl: Üç cihazda (ör. 2 telefon, 1 tablet) farklı 1080p filmleri aynı anda
+    10 dakika oynatın; bu sırada Pi'de `top` çalıştırın.
+  - İyi sonuç: Takılma/bekleme yok; işlemci kullanımı düşük (canlı dönüştürme yok);
+    üçünde de "Oynatma bilgisi" *Direct Play*.
+- [ ] **HEVC (H.265) örneği dönüştürülüyor**
+  - Nasıl: Bilgisayardan `\\10.42.0.1\Filmler` klasörüne (kullanıcı `kutu`) bir HEVC
+    film kopyalayın. Birkaç dakika sonra ana sayfadaki video kuyruğuna ve
+    `journalctl -u kutu-video` çıktısına bakın.
+  - İyi sonuç: Kopyalama bitince dosya kuyruğa giriyor, dönüştürülüyor; sonunda aynı
+    adlı `.mkv` dosyası kalıyor ve
+    `ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,pix_fmt -of csv=p=0 <dosya>`
+    `h264,yuv420p` veriyor. Jellyfin'de bu film de *Direct Play* oynuyor.
+
+## 6. Ağ klasörleri (Samba)
+
+- [ ] **Bilgisayardan video eklenebiliyor**
+  - Nasıl: Windows'ta Dosya Gezgini adres çubuğuna `\\10.42.0.1\Filmler`
+    (Mac'te Finder → Sunucuya Bağlan → `smb://10.42.0.1/Filmler`); kullanıcı `kutu`,
+    kurulumdaki Samba şifresi.
+  - İyi sonuç: Klasör açılıyor, dosya kopyalanabiliyor; birkaç dakika içinde film
+    Jellyfin'de görünüyor.
+
+## 7. Elektrik kesintisi ve disk
+
+- [ ] **Fişi çekip tekrar açma**
+  - Nasıl: Kutu çalışırken (tercihen bir film oynarken) fişi çekin, 10 saniye sonra takın.
+  - İyi sonuç: 2 dakika içinde Wi-Fi ağı görünüyor, `http://kutu.lan` açılıyor,
+    Jellyfin filmleri oynatıyor. Pi'de `findmnt /srv/kutu` SSD'yi gösteriyor;
+    `sudo dmesg | grep -i 'EXT4-fs'` yalnızca olağan bağlama/kurtarma satırları
+    gösteriyor ("error" yok).
+- [ ] **SSD çıkarılıp açma**
+  - Nasıl: `sudo poweroff`, SSD'yi çıkarın, Pi'yi açın.
+  - İyi sonuç: Pi yine açılıyor (en fazla ~10 saniye ek bekleme), Wi-Fi ve ana sayfa
+    çalışıyor; ana sayfada kırmızı "Disk bulunamadı" uyarısı var.
+    `ls -A /srv/kutu` boş (SD karta klasör/dosya yazılmamış). Sonra kapatıp SSD'yi
+    takın, açın: uyarı kalkıyor, filmler ve Vikipedi geri geliyor.
