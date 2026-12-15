@@ -1,0 +1,9 @@
+[Unit]
+Description=Aile Kutusu durum guncelleme
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=1min
+
+[Install]
+WantedBy=timers.target

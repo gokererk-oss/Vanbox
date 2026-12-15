@@ -1,0 +1,12 @@
+[Unit]
+Description=Kiwix (cevrimdisi Vikipedi)
+After=network.target
+RequiresMountsFor=/srv/kutu
+
+[Service]
+User=kutu
+ExecStart=/usr/bin/kiwix-serve --library --monitorLibrary --urlRootLocation /wiki --address 127.0.0.1 --port 8080 /srv/kutu/zim/library.xml
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

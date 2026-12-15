@@ -1,0 +1,118 @@
+"""Sistem yapılandırma dosyaları testleri (araç yoksa atlanır)."""
+import configparser
+import shutil
+import socket
+import subprocess
+from pathlib import Path
+
+import pytest
+
+KOK = Path(__file__).resolve().parent.parent
+SISTEM = KOK / "sistem"
+SYSTEMD = SISTEM / "systemd"
+BIRIMLER = ["kiwix.service", "kutu-video.service", "kutu-video.timer",
+            "kutu-durum.service", "kutu-durum.timer"]
+
+
+def _bos_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def _arac(ad):
+    if not shutil.which(ad):
+        pytest.skip(f"{ad} kurulu değil")
+    return shutil.which(ad)
+
+
+def test_nginx_gecerli(tmp_path):
+    nginx = _arac("nginx")
+    site = (SISTEM / "nginx" / "aile-kutusu.conf").read_text()
+    kopya = tmp_path / "site.conf"
+    # Kök olmayan kullanıcı için :80 yerine boş yüksek port (yalnız geçici kopyada).
+    kopya.write_text(site.replace("listen 80 ", f"listen {_bos_port()} "))
+    (tmp_path / "nginx.conf").write_text(
+        f"pid {tmp_path}/nginx.pid;\nevents {{}}\n"
+        f"http {{ access_log off; include {kopya}; }}\n")
+    sonuc = subprocess.run(
+        [nginx, "-t", "-p", str(tmp_path), "-e", str(tmp_path / "error.log"),
+         "-c", str(tmp_path / "nginx.conf")], capture_output=True, text=True)
+    assert sonuc.returncode == 0, sonuc.stderr
+
+
+def test_nginx_yollar():
+    metin = (SISTEM / "nginx" / "aile-kutusu.conf").read_text()
+    for beklenen in ["/wiki/", "/jellyfin", "/durum.json", "Upgrade",
+                     "http://127.0.0.1:8080", "http://127.0.0.1:8096",
+                     "no-cache", "proxy_buffering off"]:
+        assert beklenen in metin, beklenen
+    assert "http {" not in metin
+
+
+def test_samba_gecerli(tmp_path):
+    testparm = _arac("testparm")
+    (tmp_path / "smb.conf").write_text(
+        "[global]\n   workgroup = WORKGROUP\n   security = user\n"
+        f"   include = {SISTEM / 'samba' / 'aile-kutusu.conf'}\n")
+    sonuc = subprocess.run([testparm, "-s", str(tmp_path / "smb.conf")],
+                           capture_output=True, text=True)
+    assert sonuc.returncode == 0, sonuc.stderr
+    assert "[Filmler]" in sonuc.stdout and "[Diziler]" in sonuc.stdout
+    assert "/srv/kutu/filmler" in sonuc.stdout
+
+
+def _oku(ad):
+    cp = configparser.ConfigParser(strict=False, interpolation=None)
+    cp.optionxform = str
+    cp.read_string((SYSTEMD / ad).read_text())
+    return cp
+
+
+@pytest.mark.parametrize("ad", BIRIMLER)
+def test_systemd_birimleri(ad):
+    cp = _oku(ad)
+    if ad.endswith(".service"):
+        assert cp.get("Service", "ExecStart")
+        if ad != "kutu-durum.service":
+            assert cp.get("Unit", "RequiresMountsFor") == "/srv/kutu"
+    else:
+        assert cp.has_section("Timer")
+        assert cp.get("Install", "WantedBy") == "timers.target"
+    if ad == "kiwix.service":
+        assert cp.get("Install", "WantedBy") == "multi-user.target"
+        assert cp.get("Service", "User") == "kutu"
+        assert "--urlRootLocation /wiki" in cp.get("Service", "ExecStart")
+    if ad == "kutu-video.service":
+        assert cp.get("Service", "Type") == "oneshot"
+        assert cp.get("Service", "SuccessExitStatus") == "2"
+        assert cp.get("Service", "CPUQuota") == "300%"
+        assert not cp.has_section("Install")
+    if ad == "kutu-durum.service":
+        assert cp.get("Service", "Type") == "oneshot"
+        assert not cp.has_section("Install")
+
+
+def test_jellyfin_dropin():
+    cp = _oku("jellyfin.service.d/kutu.conf")
+    assert cp.get("Unit", "RequiresMountsFor") == "/srv/kutu"
+    assert cp.get("Service", "SupplementaryGroups") == "kutu"
+    assert "JELLYFIN_DATA_DIR=/srv/kutu/jellyfin/veri" in cp.get("Service", "Environment")
+
+
+def test_diger_dosyalar():
+    assert "address=/kutu.lan/10.42.0.1" in (SISTEM / "dnsmasq/kutu.conf").read_text()
+    cp = configparser.ConfigParser()
+    cp.read_string((SISTEM / "journald/kutu.conf").read_text())
+    assert cp.get("Journal", "Storage") == "volatile"
+    assert (SISTEM / "tmpfiles/aile-kutusu.conf").read_text().split()[:5] == [
+        "d", "/run/aile-kutusu", "0775", "root", "kutu"]
+
+
+def test_kabuk_betikleri():
+    shellcheck = _arac("shellcheck")
+    betikler = sorted(KOK.glob("*.sh"))
+    assert betikler
+    sonuc = subprocess.run([shellcheck, "-S", "warning", *map(str, betikler)],
+                           capture_output=True, text=True)
+    assert sonuc.returncode == 0, sonuc.stdout
