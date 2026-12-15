@@ -1,0 +1,5 @@
+{
+  "name": "aile-kutusu",
+  "private": true,
+  "scripts": { "test:web": "node --test \"tests/web/*.test.mjs\"" }
+}

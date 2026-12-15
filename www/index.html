@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Aile Kutusu</title>
+<link rel="stylesheet" href="/stil.css">
+</head>
+<body>
+<header class="ust">
+  <h1>Aile Kutusu</h1>
+  <p>Film, dizi ve bilgi — internet olmadan.</p>
+</header>
+
+<main>
+  <div id="uyarilar" class="uyari" role="alert" hidden></div>
+
+  <section aria-labelledby="b-film">
+    <h2 id="b-film">Filmler ve Diziler</h2>
+    <a id="film-dugmesi" class="buyuk-dugme" href="/jellyfin/">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+      <span>Filmleri aç</span>
+    </a>
+  </section>
+
+  <section aria-labelledby="b-bilgi">
+    <h2 id="b-bilgi">Bilgi</h2>
+    <div id="kitaplar" class="kartlar"></div>
+    <a class="baglanti" href="/wiki/">Tüm arşivler</a>
+  </section>
+
+  <section aria-labelledby="b-durum">
+    <h2 id="b-durum">Kutu Durumu</h2>
+    <div id="durum-kutusu" class="durum">
+      <ul id="durum-satirlari"></ul>
+      <p id="durum-guncelleme" class="kucuk" hidden></p>
+      <p id="durum-hata" class="kucuk" hidden>Durum bilgisi alınamadı.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Wi-Fi: <strong id="wifi-adi">AileKutusu</strong></p>
+  <p>http://kutu.lan · http://10.42.0.1</p>
+</footer>
+<script src="/ana.js"></script>
+</body>
+</html>
