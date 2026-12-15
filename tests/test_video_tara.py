@@ -1,0 +1,254 @@
+import fcntl
+import json
+import os
+import shutil
+import time
+from dataclasses import replace
+
+import pytest
+
+from kutu import video
+from kutu.ayarlar import Ayarlar
+
+
+class Sahte:
+    """Sahte saat, voltaj ve Jellyfin yenileme."""
+
+    def __init__(self, voltaj=False):
+        self.t = time.time()
+        self.voltaj_degeri = voltaj
+        self.yenileme = 0
+
+    def simdi(self):
+        return self.t
+
+    def voltaj(self):
+        return self.voltaj_degeri
+
+    def yenile(self, a):
+        self.yenileme += 1
+        return True
+
+    def tara(self, a, **kw):
+        return video.tara(a, simdi=self.simdi, voltaj=self.voltaj,
+                          yenile=self.yenile, yoklama_araligi=0.05, **kw)
+
+    def olgun_tara(self, a):
+        """Dosyayı gözlemle, 61 sn sonra yeniden tara."""
+        self.tara(a)
+        self.t += 61
+        return self.tara(a)
+
+
+def durum(a):
+    return json.loads(a.video_durum.read_text(encoding="utf-8"))
+
+
+def yerlestir(a, ornek, ad, **kw):
+    kaynak = ornek(ad, boyut="320x240", **kw)
+    a.filmler.mkdir(parents=True, exist_ok=True)
+    hedef = a.filmler / ad
+    shutil.move(str(kaynak), hedef)
+    return hedef
+
+
+def test_kopyalanan_dosya_beklenir(ayarlar, ornek_video):
+    s = Sahte()
+    dosya = yerlestir(ayarlar, ornek_video, "film.mp4", kodek="libx265")
+    s.tara(ayarlar)
+    assert durum(ayarlar)["filmler/film.mp4"]["durum"] == "gozlemde"
+    with open(dosya, "ab") as f:
+        f.write(b"\0" * 1024)
+    s.t += 61
+    s.tara(ayarlar)
+    assert durum(ayarlar)["filmler/film.mp4"]["durum"] == "gozlemde"
+    assert dosya.exists()
+    s.t += 61
+    s.tara(ayarlar)
+    d = durum(ayarlar)
+    assert "filmler/film.mp4" not in d
+    assert d["filmler/film.mkv"]["durum"] == "hazir"
+
+
+def test_h264_dokunulmaz_ve_yenileme(ayarlar, ornek_video):
+    s = Sahte()
+    dosya = yerlestir(ayarlar, ornek_video, "film.mp4")
+    once = dosya.read_bytes()
+    s.olgun_tara(ayarlar)
+    assert durum(ayarlar)["filmler/film.mp4"]["durum"] == "dokunma"
+    assert dosya.read_bytes() == once
+    assert s.yenileme == 1
+    s.tara(ayarlar)
+    assert s.yenileme == 1
+
+
+def test_hevc_donusur_ve_mkv_olur(ayarlar, ornek_video):
+    s = Sahte()
+    yerlestir(ayarlar, ornek_video, "film.mp4", kodek="libx265")
+    sonuc = s.olgun_tara(ayarlar)
+    assert not (ayarlar.filmler / "film.mp4").exists()
+    yeni = ayarlar.filmler / "film.mkv"
+    assert yeni.exists()
+    assert video.incele(yeni).kodek == "h264"
+    d = durum(ayarlar)
+    assert "filmler/film.mp4" not in d
+    assert d["filmler/film.mkv"]["durum"] == "hazir"
+    assert sonuc["isleniyor"] is None
+    assert list(ayarlar.filmler.glob(".*kutu-tmp*")) == []
+    assert s.yenileme == 1
+    # sonraki taramada yeniden işlenmez
+    s.tara(ayarlar)
+    assert durum(ayarlar)["filmler/film.mkv"]["durum"] == "hazir"
+
+
+def test_bozuk_dosya_hata_ve_tekrar_yok(ayarlar, monkeypatch):
+    s = Sahte()
+    ayarlar.filmler.mkdir()
+    bozuk = ayarlar.filmler / "bozuk.mkv"
+    veri = os.urandom(4096)
+    bozuk.write_bytes(veri)
+    sonuc = s.olgun_tara(ayarlar)
+    assert durum(ayarlar)["filmler/bozuk.mkv"]["durum"] == "hata"
+    assert durum(ayarlar)["filmler/bozuk.mkv"]["mesaj"]
+    assert sonuc["hatalar"]
+    assert bozuk.read_bytes() == veri
+    assert list(ayarlar.filmler.glob("*kutu-tmp*")) == []
+    sayac = []
+    orijinal_incele = video.incele
+    monkeypatch.setattr(video, "incele", lambda d: sayac.append(d) or orijinal_incele(d))
+    monkeypatch.setattr(video, "ffmpeg_komutu", lambda *a: sayac.append(a) or ["false"])
+    s.t += 120
+    s.tara(ayarlar)
+    assert sayac == []
+    assert durum(ayarlar)["filmler/bozuk.mkv"]["durum"] == "hata"
+
+
+def test_ffmpeg_hatasi_son_satiri_ve_temizlik(ayarlar, ornek_video, monkeypatch):
+    s = Sahte()
+    dosya = yerlestir(ayarlar, ornek_video, "film.mp4", kodek="libx265")
+    once = dosya.read_bytes()
+    monkeypatch.setattr(
+        video, "ffmpeg_komutu",
+        lambda k, h, i: ["sh", "-c", f"echo ilk >&2; echo son hata >&2; echo > '{h}'; exit 1"])
+    s.olgun_tara(ayarlar)
+    d = durum(ayarlar)["filmler/film.mp4"]
+    assert d["durum"] == "hata" and d["mesaj"] == "son hata"
+    assert dosya.read_bytes() == once
+    assert list(ayarlar.filmler.glob(".*kutu-tmp*")) == []
+
+
+def test_ayni_adli_mkv_varsa_hata(ayarlar, ornek_video):
+    s = Sahte()
+    yerlestir(ayarlar, ornek_video, "film.mp4", kodek="libx265")
+    (ayarlar.filmler / "film.mkv").write_bytes(b"baska")
+    s.olgun_tara(ayarlar)
+    assert durum(ayarlar)["filmler/film.mp4"]["durum"] == "hata"
+    assert "aynı adlı mkv zaten var" in durum(ayarlar)["filmler/film.mp4"]["mesaj"]
+    assert (ayarlar.filmler / "film.mkv").read_bytes() == b"baska"
+    assert (ayarlar.filmler / "film.mp4").exists()
+
+
+def test_voltaj_duraklatir(ayarlar, ornek_video):
+    s = Sahte(voltaj=True)
+    dosya = yerlestir(ayarlar, ornek_video, "film.mp4", kodek="libx265")
+    sonuc = s.olgun_tara(ayarlar)
+    assert sonuc["duraklatildi_voltaj"] is True
+    assert sonuc["bekleyen"] == 1
+    assert durum(ayarlar)["filmler/film.mp4"]["durum"] == "bekliyor"
+    assert dosya.exists()
+    # voltaj düzelince devam eder
+    s.voltaj_degeri = False
+    sonuc = s.tara(ayarlar)
+    assert sonuc["duraklatildi_voltaj"] is False
+    assert (ayarlar.filmler / "film.mkv").exists()
+
+
+def test_voltaj_donusum_sirasinda_keser(ayarlar, ornek_video, monkeypatch):
+    s = Sahte()
+    dosya = yerlestir(ayarlar, ornek_video, "film.mp4", kodek="libx265")
+    cevaplar = iter([False, True])
+    s.voltaj = lambda: next(cevaplar, True)
+
+    def komut(k, h, i):
+        return ["sh", "-c", f"echo x > '{h}'; sleep 30"]
+
+    monkeypatch.setattr(video, "ffmpeg_komutu", komut)
+    t0 = time.monotonic()
+    sonuc = s.olgun_tara(ayarlar)
+    assert time.monotonic() - t0 < 10
+    assert sonuc["duraklatildi_voltaj"] is True
+    assert durum(ayarlar)["filmler/film.mp4"]["durum"] == "bekliyor"
+    assert dosya.exists()
+    assert list(ayarlar.filmler.glob(".*kutu-tmp*")) == []
+
+
+def test_gizli_ve_gecici_dosyalar_atlanir(ayarlar):
+    ayarlar.filmler.mkdir()
+    ayarlar.diziler.mkdir()
+    for ad in ["._film.mkv", ".film.kutu-tmp.mkv", "film.mkv.part",
+               "film.mkv.crdownload", ".gizli.mkv", "notlar.txt"]:
+        (ayarlar.filmler / ad).write_bytes(b"x")
+    (ayarlar.diziler / "Dizi" / "S01").mkdir(parents=True)
+    gecerli = ayarlar.diziler / "Dizi" / "S01" / "b1.mkv"
+    gecerli.write_bytes(b"x")
+    (ayarlar.filmler / "gercek.mp4").write_bytes(b"x")
+    assert sorted(video.adaylar(ayarlar)) == sorted([gecerli, ayarlar.filmler / "gercek.mp4"])
+
+
+def test_klasorler_yoksa_olusturulmaz(ayarlar):
+    s = Sahte()
+    sonuc = s.tara(ayarlar)
+    assert sonuc["bekleyen"] == 0
+    assert not ayarlar.filmler.exists() and not ayarlar.diziler.exists()
+
+
+def test_silinen_dosya_kaydi_kalkar(ayarlar, ornek_video):
+    s = Sahte()
+    dosya = yerlestir(ayarlar, ornek_video, "film.mp4")
+    s.tara(ayarlar)
+    assert "filmler/film.mp4" in durum(ayarlar)
+    dosya.unlink()
+    s.tara(ayarlar)
+    assert durum(ayarlar) == {}
+    assert s.yenileme == 1
+
+
+def test_disk_bagli_degilse_tarama_yok(tmp_path, monkeypatch):
+    monkeypatch.delenv("KUTU_DISK_KONTROL", raising=False)
+    kok = tmp_path / "kok"
+    kok.mkdir()
+    a = Ayarlar(kok=kok, calisma=tmp_path / "calisma")
+    assert video.calistir(a) == 2
+    assert not (kok / "filmler").exists()
+    assert not a.video_durum.exists()
+    monkeypatch.setenv("KUTU_DISK_KONTROL", "1")
+    assert video.calistir(a) == 2
+    assert not a.video_durum.exists()
+
+
+def test_ikinci_ornek_cikar(ayarlar, ornek_video):
+    s = Sahte()
+    dosya = yerlestir(ayarlar, ornek_video, "film.mp4")
+    ayarlar.calisma.mkdir(exist_ok=True)
+    with open(ayarlar.calisma / "video.kilit", "w") as kilit:
+        fcntl.flock(kilit, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        s.tara(ayarlar)
+        assert video.calistir(replace(ayarlar)) == 0
+    assert not ayarlar.video_durum.exists()
+    assert s.yenileme == 0
+    assert dosya.exists()
+
+
+@pytest.mark.parametrize("cikti,beklenen", [
+    ("throttled=0x0", False),
+    ("throttled=0x1", True),
+    ("throttled=0x50005", True),
+    ("throttled=0x50000", False),
+    ("anlamsiz", False),
+])
+def test_voltaj_dusuk_mu(cikti, beklenen):
+    assert video.voltaj_dusuk_mu(("echo", cikti)) is beklenen
+
+
+def test_voltaj_komutu_yoksa_false():
+    assert video.voltaj_dusuk_mu(("olmayan-komut-xyz",)) is False
