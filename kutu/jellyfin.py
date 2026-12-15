@@ -137,6 +137,8 @@ def kullanicilari_ayarla(ist: Istemci, adlar: list[str],
         if ad in istenen:
             politika["IsAdministrator"] = False
             politika["EnableContentDeletion"] = False
+            # Jellyfin yeni kullanıcıyı gizli açar; giriş ekranında görünsün.
+            politika["IsHidden"] = False
         ist.istek("POST", f"/Users/{kid}/Policy", politika)
 
 

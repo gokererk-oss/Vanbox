@@ -101,6 +101,8 @@ def test_kullanicilar_ve_politika(sahte):
         else:
             assert p["IsAdministrator"] is False
             assert p["EnableContentDeletion"] is False
+            # giriş ekranında görünmeli (Jellyfin varsayılanı gizli)
+            assert p["IsHidden"] is False
     yeni = [i for i in sahte.istekler if i["yol"] == "/Users/New"]
     assert all("Password" not in (i["govde"] or {}) for i in yeni)
 
@@ -202,6 +204,9 @@ def test_kur_uctan_uca(sahte, kur_ortami, capsys):
     adlar = sorted(k["Name"] for k in sahte.kullanicilar.values())
     assert adlar == ["Ali", "Ayşe", "Misafir", "baba"]
     assert sahte.kullanicilar["id1"]["Policy"]["IsAdministrator"] is True
+    gorunur = {k["Name"]: k["Policy"]["IsHidden"] for k in sahte.kullanicilar.values()}
+    assert gorunur["Ali"] is False and gorunur["Ayşe"] is False
+    assert gorunur["Misafir"] is False
     assert sorted(f["Name"] for f in sahte.klasorler) == ["Diziler", "Filmler", "Rehberler"]
     assert "Jellyfin" in capsys.readouterr().out
     assert jellyfin.main(["kur", "--url", sahte.url, "--yonetici", "baba"],

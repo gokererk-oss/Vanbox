@@ -78,7 +78,8 @@ class SahteJellyfin:
             "EnableVideoPlaybackTranscoding": True,
             "EnableAudioPlaybackTranscoding": False,
             "EnablePlaybackRemuxing": False,
-            "IsDisabled": False, "LoginAttemptsBeforeLockout": -1,
+            "IsDisabled": False, "IsHidden": True,
+            "LoginAttemptsBeforeLockout": -1,
             "AuthenticationProviderId": "Jellyfin.Server.Implementations.Users.DefaultAuthenticationProvider",
         }}
         self.kullanicilar[kid] = k
