@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -27,6 +28,10 @@ _SURUM = r"_[0-9]{4}-[0-9]{2}[a-z]?"
 
 class IndirmeHatasi(Exception):
     pass
+
+
+class DogrulamaHatasi(IndirmeHatasi):
+    """İndirilen dosya doğrulanamadı; yarım dosya silindi."""
 
 
 @dataclass(frozen=True)
@@ -87,7 +92,13 @@ def sha256_dogrula(dosya: Path, sha_metni: str) -> bool:
     return h.hexdigest() == parcalar[0].lower()
 
 
-def indir(url: str, hedef: Path) -> None:
+def indir(url: str, hedef: Path,
+          dogrula: Callable[[Path], bool] | None = None) -> None:
+    """`.part` dosyasına indirir; doğrulama geçerse `hedef` adını verir.
+
+    Doğrulanmamış dosya hiçbir zaman `.zim` adını almaz: kesilen bir çalıştırma
+    sonraki seferde "zaten var" diye bozuk dosyayı kabul etmesin.
+    """
     hedef = Path(hedef)
     part = Path(str(hedef) + ".part")
     try:
@@ -108,6 +119,9 @@ def indir(url: str, hedef: Path) -> None:
         if sonuc.returncode in (22, 33, 36) and part.exists() and part.stat().st_size == 0:
             part.unlink()
         raise IndirmeHatasi(f"{url} indirilemedi (curl çıkış kodu {sonuc.returncode})")
+    if dogrula is not None and not dogrula(part):
+        part.unlink(missing_ok=True)
+        raise DogrulamaHatasi(f"{hedef.name} doğrulanamadı")
     os.replace(part, hedef)
 
 
@@ -126,8 +140,10 @@ def eskileri_temizle(klasor: Path, onek: str, tut: str, sadece_part: bool = Fals
     return silinen
 
 
-def kiwix_kutuphanesini_yenile(zim: Path, komut: str = "kiwix-manage") -> None:
+def kiwix_kutuphanesini_yenile(zim: Path, komut: str = "kiwix-manage") -> list[Path]:
+    """library.xml'i baştan yazar; eklenemeyen ZIM'leri atlayıp listesini döner."""
     zim = Path(zim)
+    atlananlar: list[Path] = []
     dosyalar = sorted(zim.glob("*.zim"))
     fd, tmp_ad = tempfile.mkstemp(prefix=".library", suffix=".xml", dir=zim)
     os.close(fd)
@@ -135,17 +151,21 @@ def kiwix_kutuphanesini_yenile(zim: Path, komut: str = "kiwix-manage") -> None:
     try:
         tmp.unlink()  # kiwix-manage yeni dosya oluşturur
         for dosya in dosyalar:
-            subprocess.run(
+            sonuc = subprocess.run(
                 [komut, str(tmp), "add", str(dosya)],
-                check=True,
                 stdin=subprocess.DEVNULL,
             )
+            if sonuc.returncode != 0:
+                print(f"!! {dosya.name} Kiwix kütüphanesine eklenemedi (dosya bozuk "
+                      f"olabilir; silip icerik-indir.sh'yi yeniden çalıştırın), atlandı")
+                atlananlar.append(dosya)
         if not tmp.exists():
             tmp.write_text('<library version="20110515"/>\n', encoding="utf-8")
         tmp.chmod(0o644)
         os.replace(tmp, zim / "library.xml")
     finally:
         tmp.unlink(missing_ok=True)
+    return atlananlar
 
 
 def _al(url: str, zaman: int) -> bytes:
@@ -213,35 +233,43 @@ def calistir(
                 )
                 hata = True
                 continue
+        try:
+            sha: str | None = _al(surum.url + ".sha256", 60).decode("utf-8", "replace")
+        except OSError:
+            sha = None
+        dogrula: Callable[[Path], bool] | None = None
+        if sha is not None and sha.strip():
+            def sha_dogrula(p: Path, sha: str = sha) -> bool:
+                print("   sha256 doğrulanıyor")
+                return sha256_dogrula(p, sha)
+            dogrula = sha_dogrula
+
         boyut_metni = _gb(surum.boyut) if surum.boyut is not None else "boyut bilinmiyor"
         print(f">> {surum.dosya} indiriliyor ({boyut_metni})")
         try:
-            indir(surum.url, hedef)
+            indir(surum.url, hedef, dogrula)
+        except DogrulamaHatasi:
+            print(f"!! {surum.dosya} sha256 uyuşmuyor, bozuk dosya silindi")
+            hata = True
+            continue
         except IndirmeHatasi as e:
             print(f"!! {surum.dosya} indirilemedi: {e} (tekrar çalıştırırsanız kaldığı yerden devam eder)")
             hata = True
             continue
-
-        try:
-            sha = _al(surum.url + ".sha256", 60).decode("utf-8", "replace")
-        except OSError:
-            sha = None
-        if sha is None or not sha.strip():
+        if dogrula is None:
             print(f"   Uyarı: {surum.dosya} için .sha256 alınamadı, doğrulanmadan kabul edildi")
         else:
-            print("   sha256 doğrulanıyor")
-            if not sha256_dogrula(hedef, sha):
-                print(f"!! {surum.dosya} sha256 uyuşmuyor, bozuk dosya silindi")
-                hedef.unlink(missing_ok=True)
-                hata = True
-                continue
             print("   sha256 doğru")
         print(f"OK {surum.dosya} tamamlandı")
         for eski in eskileri_temizle(a.zim, s.onek, surum.dosya):
             print(f"-- eski sürüm silindi: {eski.name}")
+
+    # "Zaten var" olanlar dahil her çalıştırmada kütüphane baştan yazılır.
+    if any(a.zim.glob("*.zim")):
         try:
-            kiwix_kutuphanesini_yenile(a.zim, kiwix_komut)
-        except (OSError, subprocess.CalledProcessError) as e:
+            if kiwix_kutuphanesini_yenile(a.zim, kiwix_komut):
+                hata = True
+        except OSError as e:
             print(f"!! Kiwix kütüphanesi güncellenemedi: {e}")
             hata = True
     return 1 if hata else 0
