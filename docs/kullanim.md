@@ -1,0 +1,118 @@
+# Aile Kutusu Kullanım Rehberi
+
+Aile Kutusu internet olmadan da çalışır. Bilgi okur, film izler, oyun oynarsınız.
+Bu rehberde bilgisayar bilgisi gerekmez.
+
+## 1. Wi-Fi'ye bağlanma
+
+1. Telefonunuzun Wi-Fi listesini açın.
+2. Kutunun adını seçin (genelde **AileKutusu**).
+3. Kutunun Wi-Fi şifresini yazın.
+
+Kutu açıldıktan yaklaşık 1 dakika sonra ağ görünür. Bu ağda internet olmayabilir. Sorun değil;
+kutunun içindekiler yine de çalışır.
+
+## 2. Ana sayfa
+
+Tarayıcıyı açın ve şunu yazın: **http://kutu.lan**
+
+Açılmazsa şunu deneyin: **http://10.42.0.1**
+
+Ana sayfada şunlar var:
+
+- **Bilgi:** Vikipedi ve başka arşivler.
+- **Filmler ve Diziler.**
+- **Oyunlar:** Sudoku, Üçle Patlat, Hafıza Kartları, Adam Asmaca.
+- **Kutu durumu:** Boş yer ve uyarılar. Kırmızı bir uyarı görürseniz kutuyu kuran kişiye söyleyin.
+
+## 3. Vikipedi'de arama
+
+1. Ana sayfada **Bilgi** bölümünden Vikipedi'ye dokunun.
+2. Üstteki arama kutusuna aradığınız sözü yazın, örneğin `Ankara`.
+3. Çıkan listeden bir yazıya dokunun.
+
+Türkçe ve İngilizce Vikipedi var. Başka arşivlerde tamir, ilk yardım ve hayatta kalma bilgileri de bulunur.
+
+## 4. Film ve dizi izleme
+
+1. Ana sayfada **Filmler ve Diziler**'e dokunun.
+2. Kendi adınızı seçin. Şifre sorarsa boş bırakın (şifresiz profiller var). Adınız yoksa **Misafir**'i seçin.
+3. Bir afişe dokunun, sonra oynat düğmesine basın.
+
+Kendi profilinizi seçerseniz, izlediğiniz yerden devam edebilirsiniz. Her kişinin listesi ayrıdır.
+Üç raf vardır: **Filmler**, **Diziler** ve **Rehberler** (ilk yardım, düğüm, tamir gibi eğitim videoları).
+
+## 5. Oyunlar
+
+Ana sayfada **Oyunlar**'a dokunun. Dört oyun var:
+
+- **Sudoku**
+- **Üçle Patlat**
+- **Hafıza Kartları**
+- **Adam Asmaca**
+
+Hepsi internetsiz çalışır.
+
+## 6. Bilgisayardan film eklemek
+
+Kutuda **üç ağ klasörü** vardır: **Filmler**, **Diziler** ve **Rehberler**. Bilgisayarınız kutunun
+Wi-Fi'sine bağlıyken bu klasörleri açıp dosya sürükleyebilirsiniz.
+
+Her seferinde şunlar sorulur:
+
+- **Kullanıcı adı:** `kutu`
+- **Şifre:** Kurulumda "ağ klasörleri" için belirlenen şifre.
+
+### Windows'ta
+
+1. Klavyede **Windows tuşu + E**'ye basın. Dosya Gezgini açılır.
+2. Üstteki adres çubuğuna tıklayın, şunu yazın ve **Enter**'a basın: `\\kutu.lan`
+3. Kullanıcı adı ve şifre sorulursa yazın. İsterseniz "Kimlik bilgilerimi hatırla"yı işaretleyin.
+4. **Filmler**, **Diziler** ya da **Rehberler** klasörüne çift tıklayın.
+5. Videoyu bilgisayarınızdan bu pencereye sürükleyip bırakın.
+6. Kopyalama bitene kadar bekleyin.
+
+### Mac'te
+
+1. Ekranın üstündeki menüden **Git**'e, sonra **Sunucuya Bağlan**'a tıklayın (veya **⌘ K**'ya basın).
+2. Şunu yazın ve **Bağlan**'a tıklayın: `smb://kutu.lan`
+3. **Kayıtlı Kullanıcı**'yı seçin. Adı `kutu` yazın, şifreyi yazın, **Bağlan**'a tıklayın.
+4. Açılan listeden **Filmler**, **Diziler** ya da **Rehberler**'i seçip **Tamam**'a tıklayın.
+5. Videoyu bilgisayarınızdan bu pencereye sürükleyip bırakın.
+6. Kopyalama bitene kadar bekleyin.
+
+Kopyalama bitince birkaç dakika bekleyin; film Jellyfin'de kendiliğinden görünür. Bazı videolar
+önce kutuda otomatik hazırlanır. Bu uzun sürebilir (iki saatlik film yaklaşık iki saat). Kutu bunu
+kendi yapar, siz bir şey yapmayın.
+
+## 7. Dosya adları nasıl olmalı?
+
+Kutu çoğu dosya adını kendisi tanır. Tanımadığı olursa şu örnekleri izleyin:
+
+- Film:
+  - `Filmler/Esaretin Bedeli (1994)/Esaretin Bedeli (1994).mkv`
+- Dizi:
+  - `Diziler/Friends/Season 01/Friends S01E01.mkv`
+  - `S01E01`, "1. sezon, 1. bölüm" demektir.
+- Rehberler: İstediğiniz adı verebilirsiniz.
+
+**Altyazı:** Altyazıyı videoyla aynı klasöre, aynı adla koyun ve sonuna `.tr.srt` ekleyin:
+
+- `Friends S01E01.mkv`
+- `Friends S01E01.tr.srt`
+
+Yalnız `.srt` altyazı kullanın.
+
+## 8. Önemli bilgiler
+
+- **Kutu yedek değildir.** Sürüklediğiniz dosya kopyalanır, ama kutu bozulursa kaybolabilir.
+  Asıl dosyaları bilgisayarınızda saklayın.
+- **Afişler için internet:** Film afişleri ve özetleri internetten gelir. Ara sıra kutuyu kabloyla (veya
+  Wi-Fi'siyle) internete bağlayın. Bağlamazsanız filmler afişsiz görünür, sonra tamamlanır.
+- **Yer sınırlıdır.** Çok büyük dosyalar yer kaplar. 2–4 GB'lık dosyalar idealdir.
+
+## 9. Kutuyu kapatma
+
+Kutuyu **kapatarak** söndürmek en iyisidir. Kutuyu kuran kişi ona bağlanıp `sudo poweroff` yazar.
+Elektrik aniden kesilirse kutu bozulmaz, ama kapatarak sönmek daha güvenlidir.
+Işıklar sönünce fişi çekebilirsiniz.
