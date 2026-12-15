@@ -41,7 +41,7 @@ class Sahte:
 
 
 def durum(a):
-    return json.loads(a.video_durum.read_text(encoding="utf-8"))
+    return json.loads(a.video_durum.read_text(encoding="utf-8", errors="surrogateescape"))
 
 
 def yerlestir(a, ornek, ad, **kw):
@@ -252,3 +252,87 @@ def test_voltaj_dusuk_mu(cikti, beklenen):
 
 def test_voltaj_komutu_yoksa_false():
     assert video.voltaj_dusuk_mu(("olmayan-komut-xyz",)) is False
+
+
+def test_siradaki_dosya_degisirse_islenmez(ayarlar, ornek_video, monkeypatch):
+    s = Sahte()
+    yerlestir(ayarlar, ornek_video, "a.mp4", kodek="libx265")
+    b = yerlestir(ayarlar, ornek_video, "b.mp4", kodek="libx265")
+    s.tara(ayarlar)
+    s.t += 61
+    cagrilar = []
+
+    def komut(k, h, i):
+        cagrilar.append(k.name)
+        return ["sh", "-c", f"echo x > '{h}'; echo yeni >> '{b}'"]
+
+    monkeypatch.setattr(video, "ffmpeg_komutu", komut)
+    s.tara(ayarlar)
+    assert cagrilar == ["a.mp4"]
+    d = durum(ayarlar)
+    assert d["filmler/b.mp4"]["durum"] == "gozlemde"
+    assert b.exists()
+
+
+def test_kaynak_donusum_sirasinda_degisirse_silinmez(ayarlar, ornek_video, monkeypatch):
+    s = Sahte()
+    dosya = yerlestir(ayarlar, ornek_video, "film.mp4", kodek="libx265")
+    s.tara(ayarlar)
+    s.t += 61
+    monkeypatch.setattr(
+        video, "ffmpeg_komutu",
+        lambda k, h, i: ["sh", "-c", f"echo x > '{h}'; echo yeni >> '{k}'"])
+    s.tara(ayarlar)
+    assert dosya.read_bytes().endswith(b"yeni\n")
+    assert not (ayarlar.filmler / "film.mkv").exists()
+    assert list(ayarlar.filmler.glob(".*kutu-tmp*")) == []
+    assert durum(ayarlar)["filmler/film.mp4"]["durum"] == "gozlemde"
+    assert s.yenileme == 0
+
+
+def test_kaynak_mkv_donusum_sirasinda_degisirse_ezilmez(ayarlar, ornek_video, monkeypatch):
+    s = Sahte()
+    dosya = yerlestir(ayarlar, ornek_video, "film.mkv", kodek="libx265")
+    s.tara(ayarlar)
+    s.t += 61
+    monkeypatch.setattr(
+        video, "ffmpeg_komutu",
+        lambda k, h, i: ["sh", "-c", f"echo x > '{h}'; echo yeni >> '{k}'"])
+    s.tara(ayarlar)
+    assert dosya.read_bytes().endswith(b"yeni\n")
+    assert list(ayarlar.filmler.glob(".*kutu-tmp*")) == []
+
+
+def test_eski_gecici_dosyalar_silinir(ayarlar):
+    s = Sahte()
+    (ayarlar.diziler / "Dizi").mkdir(parents=True)
+    eski = ayarlar.diziler / "Dizi" / ".b1.kutu-tmp.mkv"
+    eski.write_bytes(b"yarim")
+    s.tara(ayarlar)
+    assert not eski.exists()
+
+
+def test_bosta_taramada_dosyalar_yazilmaz(ayarlar, ornek_video):
+    s = Sahte()
+    yerlestir(ayarlar, ornek_video, "film.mp4")
+    s.olgun_tara(ayarlar)
+    yollar = [ayarlar.video_durum, ayarlar.calisma / "video.json"]
+    once = [y.stat().st_mtime_ns for y in yollar]
+    time.sleep(0.05)
+    s.tara(ayarlar)
+    s.tara(ayarlar)
+    assert [y.stat().st_mtime_ns for y in yollar] == once
+
+
+def test_utf8_olmayan_ad_durumu_bozmaz(ayarlar):
+    s = Sahte()
+    ayarlar.filmler.mkdir()
+    ad = os.fsdecode(b"bozuk-\xff.mkv")
+    try:
+        (ayarlar.filmler / ad).write_bytes(b"x")
+    except OSError:
+        pytest.skip("dosya sistemi UTF-8 olmayan adı kabul etmiyor")
+    s.tara(ayarlar)
+    s.tara(ayarlar)
+    d = durum(ayarlar)
+    assert f"filmler/{ad}" in d

@@ -156,15 +156,22 @@ def adaylar(a: Ayarlar) -> list[Path]:
 
 
 def _atomik_yaz(yol: Path, veri: dict) -> None:
+    """İçerik değişmediyse yazmaz (SSD'yi gereksiz yıpratmamak için)."""
+    metin = json.dumps(veri, ensure_ascii=False, indent=1)
+    try:
+        if yol.read_text(encoding="utf-8", errors="surrogateescape") == metin:
+            return
+    except OSError:
+        pass
     gecici = yol.with_name(f".{yol.name}.tmp")
-    gecici.write_text(json.dumps(veri, ensure_ascii=False, indent=1),
-                      encoding="utf-8")
+    gecici.write_text(metin, encoding="utf-8", errors="surrogateescape")
     os.replace(gecici, yol)
 
 
 def _durum_oku(yol: Path) -> dict:
     try:
-        veri = json.loads(yol.read_text(encoding="utf-8"))
+        veri = json.loads(
+            yol.read_text(encoding="utf-8", errors="surrogateescape"))
     except (OSError, ValueError):
         return {}
     return veri if isinstance(veri, dict) else {}
@@ -185,10 +192,32 @@ def _sil(yol: Path) -> None:
         pass
 
 
+def _ayni_mi(yol: Path, k: dict) -> bool:
+    try:
+        st = yol.stat()
+    except OSError:
+        return False
+    return k.get("boyut") == st.st_size and k.get("mtime") == st.st_mtime
+
+
+def _eski_gecicileri_sil(a: Ayarlar) -> None:
+    """Kilit tutulduğu için çalışan ffmpeg yoktur; kalan geçiciler artıktır."""
+    for kok in (a.filmler, a.diziler):
+        for dizin, _, dosyalar in os.walk(kok):
+            for ad in dosyalar:
+                if ".kutu-tmp." in ad:
+                    _sil(Path(dizin) / ad)
+
+
 def _donustur(kaynak: Path, hedef: Path, gecici: Path, i: Inceleme,
-              voltaj: Callable[[], bool],
-              yoklama_araligi: float) -> tuple[str, str]:
-    """("tamam"|"hata"|"voltaj", mesaj). Geçici dosyayı başarısızlıkta siler."""
+              voltaj: Callable[[], bool], yoklama_araligi: float,
+              degismedi: Callable[[], bool] = lambda: True
+              ) -> tuple[str, str]:
+    """("tamam"|"hata"|"voltaj"|"degisti", mesaj).
+
+    Geçici dosyayı başarısızlıkta siler; kaynak dönüşüm sırasında
+    değiştiyse kaynağa dokunmaz.
+    """
     _sil(gecici)
     komut = ffmpeg_komutu(kaynak, gecici, i)
     with tempfile.TemporaryFile() as hata_dosyasi:
@@ -215,6 +244,9 @@ def _donustur(kaynak: Path, hedef: Path, gecici: Path, i: Inceleme,
         if kod != 0:
             _sil(gecici)
             return "hata", _son_satir(hata_dosyasi)
+    if not degismedi():
+        _sil(gecici)
+        return "degisti", "kaynak dönüşüm sırasında değişti"
     try:
         st = kaynak.stat()
         try:
@@ -222,6 +254,9 @@ def _donustur(kaynak: Path, hedef: Path, gecici: Path, i: Inceleme,
         except PermissionError:
             pass
         shutil.copymode(kaynak, gecici)
+        if not degismedi():
+            _sil(gecici)
+            return "degisti", "kaynak dönüşüm sırasında değişti"
         os.replace(gecici, hedef)
         if hedef != kaynak:
             kaynak.unlink()
@@ -268,6 +303,7 @@ def _tara_kilitli(a, simdi, voltaj, yenile, yoklama_araligi) -> dict:
         _atomik_yaz(a.video_durum, kayit)
         _atomik_yaz(calisma_json, ozet())
 
+    _eski_gecicileri_sil(a)
     var = {str(y.relative_to(a.kok)): y for y in adaylar(a)}
     for rel in [r for r in kayit if r not in var]:
         del kayit[rel]
@@ -293,6 +329,17 @@ def _tara_kilitli(a, simdi, voltaj, yenile, yoklama_araligi) -> dict:
     for rel in hazirlar:
         yol = var[rel]
         k = kayit[rel]
+        if not _ayni_mi(yol, k):
+            # sıra beklerken dosya değişti: yeniden gözlemle
+            try:
+                st = yol.stat()
+                kayit[rel] = {"boyut": st.st_size, "mtime": st.st_mtime,
+                              "durum": "gozlemde", "mesaj": ""}
+            except OSError:
+                del kayit[rel]
+                degisti = True
+            kaydet()
+            continue
         try:
             i = incele(yol)
         except VideoHatasi as hata:
@@ -315,13 +362,21 @@ def _tara_kilitli(a, simdi, voltaj, yenile, yoklama_araligi) -> dict:
         isleniyor = rel
         kaydet()
         sonuc, mesaj = _donustur(yol, hedef, gecici_adi(yol), i, voltaj,
-                                 yoklama_araligi)
+                                 yoklama_araligi, lambda: _ayni_mi(yol, k))
         isleniyor = None
         if sonuc == "voltaj":
             duraklatildi = True
             kaydet()
             break
-        if sonuc == "hata":
+        if sonuc == "degisti":
+            try:
+                st = yol.stat()
+                kayit[rel] = {"boyut": st.st_size, "mtime": st.st_mtime,
+                              "durum": "gozlemde", "mesaj": ""}
+            except OSError:
+                del kayit[rel]
+                degisti = True
+        elif sonuc == "hata":
             k.update(durum="hata", mesaj=mesaj)
         else:
             del kayit[rel]
