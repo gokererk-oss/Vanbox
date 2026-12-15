@@ -64,11 +64,11 @@ kullanmayın: kurulum Wi-Fi'yi yeniden yapılandırır ve bağlantınız kopar.
 
    ```
    sudo apt-get update && sudo apt-get install -y git tmux
-   git clone <depo-adresi> aile-kutusu
+   git clone https://github.com/gokererk-oss/vanbox aile-kutusu
    cd aile-kutusu
    ```
 
-   (`<depo-adresi>` henüz belli değil; netleşince buraya yazılacak.) Alternatif: klasörü
+   Depo herkese açıktır, şifre gerekmez. Alternatif: klasörü
    bilgisayarınızdan USB belleğe kopyalayın, belleği Pi'ye takıp klasörü ev dizininize kopyalayın.
 4. **SSD'yi hazırlayın.** Disk adını `lsblk` ile bulun (ör. `/dev/sda`; SD kart `mmcblk0`'dır, onu seçmeyin).
 
