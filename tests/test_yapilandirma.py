@@ -1,5 +1,6 @@
 """Sistem yapılandırma dosyaları testleri (araç yoksa atlanır)."""
 import configparser
+import re
 import shutil
 import socket
 import subprocess
@@ -87,6 +88,8 @@ def test_systemd_birimleri(ad):
         assert cp.get("Service", "Type") == "oneshot"
         assert cp.get("Service", "SuccessExitStatus") == "2"
         assert cp.get("Service", "CPUQuota") == "300%"
+        assert cp.get("Service", "Nice") == "15"
+        assert cp.get("Service", "IOSchedulingClass") == "idle"
         assert not cp.has_section("Install")
     if ad == "kutu-durum.service":
         assert cp.get("Service", "Type") == "oneshot"
@@ -97,7 +100,32 @@ def test_jellyfin_dropin():
     cp = _oku("jellyfin.service.d/kutu.conf")
     assert cp.get("Unit", "RequiresMountsFor") == "/srv/kutu"
     assert cp.get("Service", "SupplementaryGroups") == "kutu"
-    assert "JELLYFIN_DATA_DIR=/srv/kutu/jellyfin/veri" in cp.get("Service", "Environment")
+    assert cp.get("Service", "EnvironmentFile") == "-/etc/aile-kutusu/jellyfin.env"
+    assert not cp.has_option("Service", "Environment")
+    env = (SISTEM / "jellyfin" / "jellyfin.env").read_text().splitlines()
+    assert env == ["JELLYFIN_DATA_DIR=/srv/kutu/jellyfin/veri",
+                   "JELLYFIN_CACHE_DIR=/srv/kutu/jellyfin/onbellek"]
+
+
+def test_nginx_yonlendirme_ve_proxy():
+    metin = (SISTEM / "nginx" / "aile-kutusu.conf").read_text()
+    assert "location = /jellyfin {\n        return 302 /jellyfin/;" in metin
+    assert "location = /wiki {\n        return 302 /wiki/;" in metin
+    proxyler = re.findall(r"proxy_pass\s+(\S+);", metin)
+    assert sorted(proxyler) == ["http://127.0.0.1:8080", "http://127.0.0.1:8096"]
+
+
+def test_kiwix_yeniden_deneme():
+    cp = _oku("kiwix.service")
+    assert cp.get("Unit", "StartLimitIntervalSec") == "0"
+    assert cp.get("Service", "RestartSec") == "10"
+
+
+def test_samba_fruit_ayarlari():
+    metin = (SISTEM / "samba" / "aile-kutusu.conf").read_text()
+    assert metin.count("vfs objects = catia fruit streams_xattr") == 2
+    assert metin.count("fruit:nfs_aces = no") == 2
+    assert metin.count("fruit:delete_empty_adfiles = yes") == 2
 
 
 def test_diger_dosyalar():
