@@ -8,7 +8,8 @@ from urllib.parse import parse_qs, urlsplit
 
 
 class SahteJellyfin:
-    def __init__(self, tamamlandi: bool = False, hazir: bool = True):
+    def __init__(self, tamamlandi: bool = False, yonlendir: bool = False, port: int = 0):
+        self.yonlendir = yonlendir
         self.tamamlandi = tamamlandi
         self.kullanicilar: dict[str, dict] = {}
         self.klasorler: list[dict] = []
@@ -35,7 +36,17 @@ class SahteJellyfin:
                     "yetki": self.headers.get("Authorization"),
                     "tur": self.headers.get("Content-Type"),
                 })
-                durum, yanit = outer._yonlendir(self.command, u.path, sorgu, govde)
+                yol = u.path
+                if outer.yonlendir and outer.ag["BaseUrl"]:
+                    if yol == outer.ag["BaseUrl"] or yol.startswith(outer.ag["BaseUrl"] + "/"):
+                        yol = yol[len(outer.ag["BaseUrl"]):] or "/"
+                    else:
+                        self.send_response(302)
+                        self.send_header("Location", outer.ag["BaseUrl"] + "/web/")
+                        self.send_header("Content-Length", "0")
+                        self.end_headers()
+                        return
+                durum, yanit = outer._yonlendir(self.command, yol, sorgu, govde)
                 if yanit is None:
                     self.send_response(durum)
                     self.send_header("Content-Length", "0")
@@ -50,7 +61,7 @@ class SahteJellyfin:
 
             do_GET = do_POST = _isle
 
-        self.sunucu = ThreadingHTTPServer(("127.0.0.1", 0), Isleyici)
+        self.sunucu = ThreadingHTTPServer(("127.0.0.1", port), Isleyici)
         self.url = f"http://127.0.0.1:{self.sunucu.server_address[1]}"
         self.kanal = threading.Thread(target=self.sunucu.serve_forever, daemon=True)
         self.kanal.start()

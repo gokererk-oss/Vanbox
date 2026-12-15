@@ -1,5 +1,3 @@
-import json
-import os
 import socket
 import stat
 import threading
@@ -118,6 +116,8 @@ def test_kullanicilar_ikinci_kez_tekrar_olusmaz(sahte):
 def test_kutuphaneler_bir_kez(sahte, tmp_path):
     ist = jellyfin.Istemci(sahte.url)
     f, d = tmp_path / "filmler", tmp_path / "diziler"
+    f.mkdir()
+    d.mkdir()
     jellyfin.kutuphaneleri_ayarla(ist, f, d)
     jellyfin.kutuphaneleri_ayarla(ist, f, d)
     posts = [i for i in sahte.istekler
@@ -177,23 +177,86 @@ def test_yenile_hata_yutulur(tmp_path):
     assert jellyfin.kutuphaneyi_yenile(a) is False
 
 
-def test_kur_uctan_uca(sahte, tmp_path, monkeypatch, capsys):
+@pytest.fixture
+def kur_ortami(tmp_path, monkeypatch):
+    (tmp_path / "filmler").mkdir()
+    (tmp_path / "diziler").mkdir()
     anahtar = tmp_path / "alt" / "jellyfin.key"
     a = Ayarlar(kok=tmp_path, calisma=tmp_path, jellyfin_anahtar=anahtar)
     monkeypatch.setattr(jellyfin.ayarlar, "yukle", lambda *x, **k: a)
     monkeypatch.setenv("JELLYFIN_SIFRE", "gizli")
+    return anahtar
+
+
+def test_kur_uctan_uca(sahte, kur_ortami, capsys):
+    anahtar = kur_ortami
     kod = jellyfin.main(["kur", "--url", sahte.url, "--yonetici", "baba",
-                         "--aile", "Ali, Ayşe,,"], bekleme=5)
+                         "--aile", "Ali, Ayşe,,BABA"], bekleme=5)
     assert kod == 10
     assert anahtar.read_text().strip() == "anahtar1"
     assert stat.S_IMODE(anahtar.stat().st_mode) == 0o640
     adlar = sorted(k["Name"] for k in sahte.kullanicilar.values())
     assert adlar == ["Ali", "Ayşe", "Misafir", "baba"]
+    assert sahte.kullanicilar["id1"]["Policy"]["IsAdministrator"] is True
     assert sorted(f["Name"] for f in sahte.klasorler) == ["Diziler", "Filmler"]
     assert "Jellyfin" in capsys.readouterr().out
-    # ikinci çalıştırma: base url zaten ayarlı → 0
     assert jellyfin.main(["kur", "--url", sahte.url, "--yonetici", "baba"],
                          bekleme=5) == 0
+
+
+def test_kur_ikinci_calistirma_base_url_yonlendirmesi(kur_ortami):
+    s = SahteJellyfin(yonlendir=True)
+    try:
+        arg = ["kur", "--url", s.url, "--yonetici", "baba", "--aile", "Ali"]
+        assert jellyfin.main(arg, bekleme=5) == 10
+        n = len(s.istekler)
+        assert jellyfin.main(arg, bekleme=5) == 0
+        yeni = s.istekler[n:]
+        assert not [i for i in yeni if i["yol"].startswith("/Startup/")
+                    or i["yol"].endswith("/Startup/Complete")]
+        assert len(s.kullanicilar) == 3
+        assert len(s.klasorler) == 2
+        assert len(s.anahtarlar) == 1
+        assert not [i for i in yeni if i["yontem"] == "POST"
+                    and i["yol"].endswith(("/Users/New", "/VirtualFolders", "/Auth/Keys"))]
+    finally:
+        s.kapat()
+
+
+def test_istemci_yonlendirme_takip_etmez():
+    s = SahteJellyfin(yonlendir=True)
+    try:
+        s.ag["BaseUrl"] = "/jellyfin"
+        with pytest.raises(jellyfin.JellyfinHatasi) as e:
+            jellyfin.Istemci(s.url).istek("GET", "/System/Info/Public")
+        assert e.value.durum == 302
+    finally:
+        s.kapat()
+
+
+def test_sihirbaz_dict_olmayan_yanit_hata():
+    s = SahteJellyfin(yonlendir=True)
+    try:
+        s.ag["BaseUrl"] = "/jellyfin"
+        with pytest.raises(jellyfin.JellyfinHatasi):
+            jellyfin.sihirbazi_tamamla(s.url, "a", "b")
+    finally:
+        s.kapat()
+
+
+def test_kutuphane_yolu_yoksa_hata_ve_yarim_kalmaz(sahte, tmp_path):
+    (tmp_path / "filmler").mkdir()
+    with pytest.raises(jellyfin.JellyfinHatasi, match="bulunamadı"):
+        jellyfin.kutuphaneleri_ayarla(jellyfin.Istemci(sahte.url), tmp_path / "filmler",
+                                      tmp_path / "yok")
+    assert sahte.klasorler == []
+
+
+def test_kullanici_listesinden_yonetici_cikarilir(sahte):
+    ist = _yonetici_hazir(sahte)
+    jellyfin.kullanicilari_ayarla(ist, ["BABA", "Ali"], "baba")
+    assert sahte.kullanicilar["id1"]["Policy"]["IsAdministrator"] is True
+    assert len(sahte.kullanicilar) == 3
 
 
 def test_kur_sifre_yoksa_hata(monkeypatch, capsys):
@@ -202,8 +265,41 @@ def test_kur_sifre_yoksa_hata(monkeypatch, capsys):
     assert "JELLYFIN_SIFRE" in capsys.readouterr().err
 
 
-def test_kur_sunucu_hazir_olunca_baslar(tmp_path, monkeypatch):
-    s = SahteJellyfin()
-    s.kapat()  # kapalı başla
+def test_kur_ayar_hatasi_turkce(monkeypatch, tmp_path, capsys):
+    bozuk = tmp_path / "a.conf"
+    bozuk.write_text("ZIM_YEDEK_GB=abc\n")
+    monkeypatch.setenv("KUTU_AYAR", str(bozuk))
     monkeypatch.setenv("JELLYFIN_SIFRE", "x")
-    assert jellyfin.main(["kur", "--url", s.url, "--yonetici", "b"], bekleme=0.5) == 1
+    assert jellyfin.main(["kur", "--yonetici", "b"], bekleme=1) == 1
+    assert "Hata" in capsys.readouterr().err
+
+
+def test_kur_sunucu_gecikmeli_acilir(kur_ortami):
+    with socket.socket() as k:
+        k.bind(("127.0.0.1", 0))
+        port = k.getsockname()[1]
+    kutular = []
+
+    def gec_baslat():
+        time.sleep(0.6)
+        kutular.append(SahteJellyfin(port=port))
+
+    t = threading.Thread(target=gec_baslat)
+    t.start()
+    try:
+        kod = jellyfin.main(["kur", "--url", f"http://127.0.0.1:{port}",
+                             "--yonetici", "b"], bekleme=10)
+        assert kod == 10
+    finally:
+        t.join()
+        for s in kutular:
+            s.kapat()
+
+
+def test_kur_sunucu_hic_acilmaz(kur_ortami, capsys):
+    with socket.socket() as k:
+        k.bind(("127.0.0.1", 0))
+        port = k.getsockname()[1]
+    assert jellyfin.main(["kur", "--url", f"http://127.0.0.1:{port}",
+                          "--yonetici", "b"], bekleme=0.5) == 1
+    assert "yanıt vermedi" in capsys.readouterr().err

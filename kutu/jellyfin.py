@@ -26,6 +26,14 @@ class JellyfinHatasi(Exception):
         self.govde = govde
 
 
+class _YonlendirmeyiReddet(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None  # urllib 3xx'i HTTPError olarak fırlatır
+
+
+_ACICI = urllib.request.build_opener(_YonlendirmeyiReddet)
+
+
 class Istemci:
     def __init__(self, url: str, belirtec: str | None = None, zaman_asimi: float = 30):
         self.url = url.rstrip("/")
@@ -47,7 +55,7 @@ class Istemci:
             veri = b""
         ist = urllib.request.Request(adres, data=veri, headers=basliklar, method=yontem)
         try:
-            with urllib.request.urlopen(ist, timeout=self.zaman_asimi) as yanit:
+            with _ACICI.open(ist, timeout=self.zaman_asimi) as yanit:
                 ham = yanit.read()
         except urllib.error.HTTPError as e:
             ham = e.read()
@@ -67,7 +75,9 @@ class Istemci:
 def sihirbazi_tamamla(url: str, yonetici: str, sifre: str) -> None:
     ist = Istemci(url)
     bilgi = ist.istek("GET", "/System/Info/Public")
-    if bilgi and bilgi.get("StartupWizardCompleted"):
+    if not isinstance(bilgi, dict):
+        raise JellyfinHatasi(0, "Jellyfin /System/Info/Public yanıtı beklenmedik biçimde")
+    if bilgi.get("StartupWizardCompleted"):
         return
     ist.istek("POST", "/Startup/Configuration", {
         "UICulture": "tr", "MetadataCountryCode": "TR",
@@ -82,6 +92,8 @@ def sihirbazi_tamamla(url: str, yonetici: str, sifre: str) -> None:
 def giris(url: str, kullanici: str, sifre: str) -> str:
     yanit = Istemci(url).istek("POST", "/Users/AuthenticateByName",
                                {"Username": kullanici, "Pw": sifre})
+    if not isinstance(yanit, dict) or "AccessToken" not in yanit:
+        raise JellyfinHatasi(0, "Jellyfin yanıtında AccessToken yok")
     return yanit["AccessToken"]
 
 
@@ -90,6 +102,8 @@ def api_anahtari(ist: Istemci) -> str:
         yanit = ist.istek("GET", "/Auth/Keys") or {}
         for oge in yanit.get("Items", []):
             if oge.get("AppName") == UYGULAMA:
+                if "AccessToken" not in oge:
+                    raise JellyfinHatasi(0, "Jellyfin yanıtında AccessToken yok")
                 return oge["AccessToken"]
         return None
 
@@ -102,12 +116,17 @@ def api_anahtari(ist: Istemci) -> str:
     return anahtar
 
 
-def kullanicilari_ayarla(ist: Istemci, adlar: list[str]) -> None:
-    istenen = list(adlar) + ["Misafir"]
+def kullanicilari_ayarla(ist: Istemci, adlar: list[str],
+                         yonetici: str | None = None) -> None:
+    aile = [x for x in adlar
+            if not yonetici or x.casefold() != yonetici.casefold()]
+    istenen = aile + ["Misafir"]
     mevcut = {k["Name"]: k["Id"] for k in ist.istek("GET", "/Users") or []}
     for ad in istenen:
         if ad not in mevcut:
             yeni = ist.istek("POST", "/Users/New", {"Name": ad})
+            if not isinstance(yeni, dict) or "Id" not in yeni:
+                raise JellyfinHatasi(0, "Jellyfin yanıtında kullanıcı kimliği (Id) yok")
             mevcut[ad] = yeni["Id"]
     # Yönetici dahil herkes için politika; yönetici dışındakiler kısıtlanır.
     for ad, kid in mevcut.items():
@@ -123,6 +142,9 @@ def kullanicilari_ayarla(ist: Istemci, adlar: list[str]) -> None:
 
 def kutuphaneleri_ayarla(ist: Istemci, filmler: Path, diziler: Path) -> None:
     var = {k.get("Name") for k in ist.istek("GET", "/Library/VirtualFolders") or []}
+    for ad, tur, yol in (("Filmler", "movies", filmler), ("Diziler", "tvshows", diziler)):
+        if ad not in var and not Path(yol).is_dir():
+            raise JellyfinHatasi(0, f"{ad} klasörü bulunamadı: {yol}")
     for ad, tur, yol in (("Filmler", "movies", filmler), ("Diziler", "tvshows", diziler)):
         if ad in var:
             continue
@@ -152,21 +174,34 @@ def kutuphaneyi_yenile(a: ayarlar.Ayarlar) -> bool:
         return False
 
 
-def _hazir_bekle(url: str, bekleme: float) -> bool:
+def _hazir_bekle(url: str, bekleme: float) -> str | None:
+    """Sunucu yanıt verene kadar bekler; çalışan taban adresi döner (yoksa None).
+
+    Base URL ayarlıysa düz adres 3xx/404 verir; o zaman /jellyfin öneki denenir.
+    """
+    url = url.rstrip("/")
     son = time.monotonic() + bekleme
     while True:
-        try:
-            Istemci(url, zaman_asimi=5).istek("GET", "/System/Info/Public")
-            return True
-        except Exception:
-            if time.monotonic() >= son:
-                return False
-            time.sleep(min(2.0, max(0.05, bekleme / 20)))
+        for aday in (url, url + "/jellyfin"):
+            try:
+                if isinstance(Istemci(aday, zaman_asimi=5).istek(
+                        "GET", "/System/Info/Public"), dict):
+                    return aday
+            except JellyfinHatasi as e:
+                if not (300 <= e.durum < 400 or e.durum == 404):
+                    break
+            except Exception:
+                break
+        if time.monotonic() >= son:
+            return None
+        time.sleep(min(2.0, max(0.05, bekleme / 20)))
 
 
 def _anahtari_yaz(yol: Path, anahtar: str) -> None:
     yol.parent.mkdir(parents=True, exist_ok=True)
-    yol.write_text(anahtar + "\n", encoding="utf-8")
+    fd = os.open(yol, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o640)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(anahtar + "\n")
     os.chmod(yol, 0o640)
 
 
@@ -176,25 +211,26 @@ def _kur(args: argparse.Namespace, bekleme: float) -> int:
         print("Hata: yönetici şifresi JELLYFIN_SIFRE ortam değişkeninde verilmeli.",
               file=sys.stderr)
         return 1
-    a = ayarlar.yukle()
-    aile = [s.strip() for s in args.aile.split(",") if s.strip()]
-    print("Jellyfin sunucusunun hazır olması bekleniyor...")
-    if not _hazir_bekle(args.url, bekleme):
-        print(f"Hata: Jellyfin {args.url} adresinde yanıt vermedi.", file=sys.stderr)
-        return 1
+    aile = [x.strip() for x in args.aile.split(",") if x.strip()]
     try:
+        a = ayarlar.yukle()
+        print("Jellyfin sunucusunun hazır olması bekleniyor...")
+        url = _hazir_bekle(args.url, bekleme)
+        if url is None:
+            print(f"Hata: Jellyfin {args.url} adresinde yanıt vermedi.", file=sys.stderr)
+            return 1
         print("Jellyfin kurulum sihirbazı tamamlanıyor...")
-        sihirbazi_tamamla(args.url, args.yonetici, sifre)
-        ist = Istemci(args.url, giris(args.url, args.yonetici, sifre))
+        sihirbazi_tamamla(url, args.yonetici, sifre)
+        ist = Istemci(url, giris(url, args.yonetici, sifre))
         print("Kullanıcılar ve oynatma politikaları ayarlanıyor...")
-        kullanicilari_ayarla(ist, aile)
+        kullanicilari_ayarla(ist, aile, args.yonetici)
         print("Filmler ve Diziler kütüphaneleri ayarlanıyor...")
         kutuphaneleri_ayarla(ist, a.filmler, a.diziler)
         print("API anahtarı hazırlanıyor...")
         _anahtari_yaz(Path(a.jellyfin_anahtar), api_anahtari(ist))
         print("Temel adres (/jellyfin) ayarlanıyor...")
         degisti = base_url_ayarla(ist)
-    except (JellyfinHatasi, OSError, KeyError) as e:
+    except (JellyfinHatasi, OSError, KeyError, TypeError, ValueError) as e:
         print(f"Hata: Jellyfin kurulumu başarısız: {e}", file=sys.stderr)
         return 1
     if degisti:
