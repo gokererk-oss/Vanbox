@@ -119,3 +119,20 @@ def test_ffprobe_hatasi(tmp_path):
     dosya.write_bytes(b"degil")
     with pytest.raises(VideoHatasi):
         incele(dosya)
+
+
+def test_dikey_telefon_videosu_dokunulmaz():
+    dikey = Inceleme(0, "h264", "yuv420p", 1080, 1920, 10.0, [])
+    assert karar(dikey) == "dokunma"
+    assert karar(Inceleme(0, "h264", "yuv420p", 1088, 1920, 10.0, [])) == "dokunma"
+    assert karar(Inceleme(0, "h264", "yuv420p", 1089, 1940, 10.0, [])) == "donustur"
+
+
+def test_dikey_4k_kisa_kenar_1080_olur():
+    dikey = Inceleme(0, "h264", "yuv420p", 2160, 3840, 10.0, [])
+    assert karar(dikey) == "donustur"
+    komut = ffmpeg_komutu(Path("a.mp4"), Path("b.mkv"), dikey)
+    assert komut[komut.index("-vf") + 1] == "scale=1080:-2"
+    # dikey 1080x1920 HEVC ölçeklenmez
+    hevc = Inceleme(0, "hevc", "yuv420p", 1080, 1920, 10.0, [])
+    assert "-vf" not in ffmpeg_komutu(Path("a.mp4"), Path("b.mkv"), hevc)

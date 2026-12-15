@@ -291,3 +291,17 @@ def test_disk_yuzdesi_df_gibi(ayarlar, monkeypatch):
     assert d["toplam"] == 1000 * 4096
     assert d["bos"] == 50 * 4096
     assert d["yuzde_dolu"] == round(100 * 900 / 950)
+
+
+def test_metin_hazirlanamayan_videolari_listeler():
+    d = _temel()
+    d["video"] = {"hatalar": [
+        "filmler/bozuk.mkv: Dosya incelenemedi (bozuk.mkv): EBML\nikinci satır",
+        "diziler/D/S01/b.mp4: aynı adlı mkv zaten var"]}
+    d["uyarilar"] = durum.uyarilari_uret(d)
+    satirlar = durum.metin(d).splitlines()
+    i = satirlar.index("- 2 video hazırlanamadı.")
+    assert satirlar[i + 1:i + 3] == [
+        "    filmler/bozuk.mkv: Dosya incelenemedi (bozuk.mkv): EBML",
+        "    diziler/D/S01/b.mp4: aynı adlı mkv zaten var"]
+    assert "ikinci satır" not in durum.metin(d)

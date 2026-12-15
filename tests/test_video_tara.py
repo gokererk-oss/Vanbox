@@ -351,3 +351,128 @@ def test_utf8_olmayan_ad_durumu_bozmaz(ayarlar):
     s.tara(ayarlar)
     d = durum(ayarlar)
     assert f"filmler/{ad}" in d
+
+
+def test_gelecek_tarihli_dosya_da_islenir(ayarlar, ornek_video):
+    # Windows/Mac SMB ile özgün tarihi korur; Pi'nin saati geride kalabilir.
+    s = Sahte()
+    dosya = yerlestir(ayarlar, ornek_video, "film.mp4")
+    ileri = s.t + 3 * 24 * 3600
+    os.utime(dosya, (ileri, ileri))
+    s.tara(ayarlar)
+    assert durum(ayarlar)["filmler/film.mp4"]["durum"] == "gozlemde"
+    s.t += 30
+    s.tara(ayarlar)
+    assert durum(ayarlar)["filmler/film.mp4"]["durum"] == "gozlemde"
+    s.t += 31
+    s.tara(ayarlar)
+    assert durum(ayarlar)["filmler/film.mp4"]["durum"] == "dokunma"
+
+
+def test_gorulme_zamani_kaydedilir_ve_degisince_yenilenir(ayarlar, ornek_video):
+    s = Sahte()
+    dosya = yerlestir(ayarlar, ornek_video, "film.mp4", kodek="libx265")
+    s.tara(ayarlar)
+    assert durum(ayarlar)["filmler/film.mp4"]["gorulme"] == s.t
+    s.t += 50
+    with open(dosya, "ab") as f:
+        f.write(b"\0")
+    s.tara(ayarlar)
+    assert durum(ayarlar)["filmler/film.mp4"]["gorulme"] == s.t
+
+
+def test_eski_durum_dosyasi_gorulmesiz_okunur(ayarlar, ornek_video):
+    s = Sahte()
+    dosya = yerlestir(ayarlar, ornek_video, "film.mp4")
+    st = dosya.stat()
+    ayarlar.video_durum.write_text(json.dumps({"filmler/film.mp4": {
+        "boyut": st.st_size, "mtime": st.st_mtime, "durum": "gozlemde",
+        "mesaj": ""}}), encoding="utf-8")
+    s.tara(ayarlar)
+    d = durum(ayarlar)["filmler/film.mp4"]
+    assert d["durum"] == "gozlemde" and d["gorulme"] == s.t
+    s.t += 61
+    s.tara(ayarlar)
+    assert durum(ayarlar)["filmler/film.mp4"]["durum"] == "dokunma"
+
+
+def test_gunluge_hata_ve_tamam_yazilir(ayarlar, ornek_video, capsys):
+    s = Sahte()
+    yerlestir(ayarlar, ornek_video, "h264.mp4")
+    yerlestir(ayarlar, ornek_video, "hevc.mp4", kodek="libx265")
+    (ayarlar.filmler / "bozuk.mkv").write_bytes(os.urandom(4096))
+    s.olgun_tara(ayarlar)
+    hata = capsys.readouterr().err.splitlines()
+    assert "TAMAM: filmler/h264.mp4 (dokunulmadı)" in hata
+    assert "TAMAM: filmler/hevc.mp4 (dönüştürüldü)" in hata
+    mesaj = durum(ayarlar)["filmler/bozuk.mkv"]["mesaj"]
+    # ffprobe mesajı çok satırlı olabilir; günlükte tek satır
+    assert "HATA: filmler/bozuk.mkv: " + " ".join(mesaj.split()) in hata
+    # sonraki taramada aynı satırlar tekrar yazılmaz
+    s.tara(ayarlar)
+    assert capsys.readouterr().err == ""
+
+
+def test_dokunulmayanlar_donusumden_once_islenir(ayarlar, ornek_video, monkeypatch):
+    s = Sahte()
+    yerlestir(ayarlar, ornek_video, "a.mp4", kodek="libx265")
+    yerlestir(ayarlar, ornek_video, "b.mp4")
+    s.tara(ayarlar)
+    s.t += 61
+    donusum_aninda = []
+    orijinal = video.ffmpeg_komutu
+
+    def komut(k, h, i):
+        donusum_aninda.append((durum(ayarlar)["filmler/b.mp4"]["durum"],
+                               s.yenileme))
+        return orijinal(k, h, i)
+
+    monkeypatch.setattr(video, "ffmpeg_komutu", komut)
+    s.tara(ayarlar)
+    assert donusum_aninda == [("dokunma", 1)]
+    d = durum(ayarlar)
+    assert d["filmler/a.mkv"]["durum"] == "hazir"
+    assert s.yenileme == 2
+
+
+def test_yeniden_dene_hatalari_gozleme_alir(ayarlar, ornek_video, capsys):
+    s = Sahte()
+    yerlestir(ayarlar, ornek_video, "iyi.mp4")
+    (ayarlar.filmler / "bozuk.mkv").write_bytes(os.urandom(4096))
+    s.olgun_tara(ayarlar)
+    assert durum(ayarlar)["filmler/bozuk.mkv"]["durum"] == "hata"
+    capsys.readouterr()
+    assert video.yeniden_dene(ayarlar, simdi=s.simdi) == 0
+    d = durum(ayarlar)
+    assert d["filmler/bozuk.mkv"]["durum"] == "gozlemde"
+    assert d["filmler/bozuk.mkv"]["mesaj"] == ""
+    assert d["filmler/bozuk.mkv"]["gorulme"] == s.t
+    assert d["filmler/iyi.mp4"]["durum"] == "dokunma"
+    assert "1 video yeniden denenecek" in capsys.readouterr().out
+    # 60 sn sonra yeniden incelenir (yine bozuk: hata)
+    s.t += 61
+    s.tara(ayarlar)
+    assert durum(ayarlar)["filmler/bozuk.mkv"]["durum"] == "hata"
+
+
+def test_yeniden_dene_cli_ve_tarama_surerken(ayarlar, monkeypatch, capsys):
+    monkeypatch.setattr(video, "yukle", lambda: ayarlar)
+    ayarlar.video_durum.write_text(json.dumps({"filmler/x.mkv": {
+        "boyut": 1, "mtime": 1.0, "durum": "hata", "mesaj": "bozuk"}}),
+        encoding="utf-8")
+    with open(ayarlar.calisma / "video.kilit", "w") as kilit:
+        fcntl.flock(kilit, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        assert video.main(["yeniden-dene"]) == 1
+    assert "çalışıyor" in capsys.readouterr().err
+    assert durum(ayarlar)["filmler/x.mkv"]["durum"] == "hata"
+    assert video.main(["yeniden-dene"]) == 0
+    assert durum(ayarlar)["filmler/x.mkv"]["durum"] == "gozlemde"
+
+
+def test_yeniden_dene_disk_bagli_degilse(tmp_path, monkeypatch):
+    monkeypatch.delenv("KUTU_DISK_KONTROL", raising=False)
+    kok = tmp_path / "kok"
+    kok.mkdir()
+    a = Ayarlar(kok=kok, calisma=tmp_path / "calisma")
+    assert video.yeniden_dene(a) == 2
+    assert not a.video_durum.exists()

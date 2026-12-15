@@ -84,8 +84,9 @@ def incele(dosya: Path) -> Inceleme:
 
 
 def karar(i: Inceleme) -> Literal["dokunma", "donustur"]:
+    # Kısa kenar ölçülür: dikey 1080x1920 telefon videoları da 1080p'dir.
     if (i.kodek == "h264" and i.piksel in _UYGUN_PIKSELLER
-            and i.yukseklik <= _EN_YUKSEK_DOGRUDAN):
+            and min(i.genislik, i.yukseklik) <= _EN_YUKSEK_DOGRUDAN):
         return "dokunma"
     return "donustur"
 
@@ -104,8 +105,11 @@ def ffmpeg_komutu(kaynak: Path, hedef: Path, i: Inceleme) -> list[str]:
              "-map", "0:t?", "-map_metadata", "0",
              "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
              "-pix_fmt", "yuv420p", "-profile:v", "high"]
-    if i.yukseklik > _HEDEF_YUKSEKLIK:
-        komut += ["-vf", f"scale=-2:{_HEDEF_YUKSEKLIK}"]
+    if min(i.genislik, i.yukseklik) > _HEDEF_YUKSEKLIK:
+        # kısa kenar 1080 olur (dikey videoda genişlik)
+        olcek = (f"scale={_HEDEF_YUKSEKLIK}:-2" if i.genislik < i.yukseklik
+                 else f"scale=-2:{_HEDEF_YUKSEKLIK}")
+        komut += ["-vf", olcek]
     altyazi = "srt" if "mov_text" in i.altyazi_kodekleri else "copy"
     komut += ["-c:a", "copy", "-c:s", altyazi, "-c:t", "copy", str(hedef)]
     return komut
@@ -190,6 +194,20 @@ def _sil(yol: Path) -> None:
         yol.unlink()
     except FileNotFoundError:
         pass
+
+
+def _gozlem_kaydi(st: os.stat_result, an: float) -> dict:
+    """Yeni görülen ya da değişen dosya; `gorulme` tarayıcının kendi saatidir.
+
+    Dosyanın mtime'ı kararlılık için kullanılmaz: Windows/Mac kopyalarken özgün
+    tarihi korur, saat pili olmayan Pi'nin saati ise geride kalabilir.
+    """
+    return {"boyut": st.st_size, "mtime": st.st_mtime, "durum": "gozlemde",
+            "mesaj": "", "gorulme": an}
+
+
+def _gunluk(metin: str) -> None:
+    print(metin, file=sys.stderr, flush=True)
 
 
 def _ayni_mi(yol: Path, k: dict) -> bool:
@@ -309,7 +327,30 @@ def _tara_kilitli(a, simdi, voltaj, yenile, yoklama_araligi) -> dict:
         del kayit[rel]
         degisti = True
 
+    def jellyfin_yenile() -> None:
+        nonlocal degisti
+        if degisti:
+            try:
+                yenile(a)
+            except Exception:
+                pass
+            degisti = False
+
+    def hata_yaz(rel: str, mesaj: str) -> None:
+        kayit[rel].update(durum="hata", mesaj=mesaj)
+        _gunluk(f"HATA: {rel}: {' '.join(mesaj.split())}")  # tek satır
+
+    def yeniden_gozlemle(rel: str) -> None:
+        """Sıra beklerken dosya değişti ya da silindi."""
+        nonlocal degisti
+        try:
+            kayit[rel] = _gozlem_kaydi(var[rel].stat(), simdi())
+        except OSError:
+            del kayit[rel]
+            degisti = True
+
     hazirlar: list[str] = []
+    an = simdi()
     for rel, yol in var.items():
         try:
             st = yol.stat()
@@ -318,42 +359,53 @@ def _tara_kilitli(a, simdi, voltaj, yenile, yoklama_araligi) -> dict:
         k = kayit.get(rel)
         if (k is None or k.get("boyut") != st.st_size
                 or k.get("mtime") != st.st_mtime):
-            kayit[rel] = {"boyut": st.st_size, "mtime": st.st_mtime,
-                          "durum": "gozlemde", "mesaj": ""}
-        elif (k.get("durum") in ("gozlemde", "bekliyor")
-              and simdi() - st.st_mtime >= _KARARLI_SANIYE):
-            k["durum"] = "bekliyor"
-            hazirlar.append(rel)
+            kayit[rel] = _gozlem_kaydi(st, an)
+        elif k.get("durum") in ("gozlemde", "bekliyor"):
+            gorulme = k.get("gorulme")
+            if not isinstance(gorulme, (int, float)) or gorulme > an:
+                # eski durum dosyası ya da geri alınmış saat: şimdiden say
+                k["gorulme"] = an
+            elif an - gorulme >= _KARARLI_SANIYE:
+                k["durum"] = "bekliyor"
+                hazirlar.append(rel)
     kaydet()
 
+    # Önce hepsi incelenir: dokunulmayanlar saatler süren bir dönüşümün
+    # arkasında beklemeden Jellyfin'de görünür.
+    donusecekler: list[tuple[str, Inceleme]] = []
     for rel in hazirlar:
         yol = var[rel]
         k = kayit[rel]
         if not _ayni_mi(yol, k):
-            # sıra beklerken dosya değişti: yeniden gözlemle
-            try:
-                st = yol.stat()
-                kayit[rel] = {"boyut": st.st_size, "mtime": st.st_mtime,
-                              "durum": "gozlemde", "mesaj": ""}
-            except OSError:
-                del kayit[rel]
-                degisti = True
+            yeniden_gozlemle(rel)
             kaydet()
             continue
         try:
             i = incele(yol)
         except VideoHatasi as hata:
-            k.update(durum="hata", mesaj=str(hata))
+            hata_yaz(rel, str(hata))
             kaydet()
             continue
         if karar(i) == "dokunma":
             k.update(durum="dokunma", mesaj="")
+            _gunluk(f"TAMAM: {rel} (dokunulmadı)")
             degisti = True
+            kaydet()
+            continue
+        donusecekler.append((rel, i))
+
+    jellyfin_yenile()
+
+    for rel, i in donusecekler:
+        yol = var[rel]
+        k = kayit[rel]
+        if not _ayni_mi(yol, k):
+            yeniden_gozlemle(rel)
             kaydet()
             continue
         hedef = hedef_adi(yol)
         if hedef != yol and hedef.exists():
-            k.update(durum="hata", mesaj="aynı adlı mkv zaten var")
+            hata_yaz(rel, "aynı adlı mkv zaten var")
             kaydet()
             continue
         if voltaj():
@@ -369,30 +421,21 @@ def _tara_kilitli(a, simdi, voltaj, yenile, yoklama_araligi) -> dict:
             kaydet()
             break
         if sonuc == "degisti":
-            try:
-                st = yol.stat()
-                kayit[rel] = {"boyut": st.st_size, "mtime": st.st_mtime,
-                              "durum": "gozlemde", "mesaj": ""}
-            except OSError:
-                del kayit[rel]
-                degisti = True
+            yeniden_gozlemle(rel)
         elif sonuc == "hata":
-            k.update(durum="hata", mesaj=mesaj)
+            hata_yaz(rel, mesaj)
         else:
             del kayit[rel]
             st = hedef.stat()
             kayit[str(hedef.relative_to(a.kok))] = {
                 "boyut": st.st_size, "mtime": st.st_mtime,
                 "durum": "hazir", "mesaj": ""}
+            _gunluk(f"TAMAM: {rel} (dönüştürüldü)")
             degisti = True
         kaydet()
 
     kaydet()
-    if degisti:
-        try:
-            yenile(a)
-        except Exception:
-            pass
+    jellyfin_yenile()
     return ozet()
 
 
@@ -405,12 +448,42 @@ def calistir(a: Ayarlar) -> int:
     return 0
 
 
+def yeniden_dene(a: Ayarlar, simdi: Callable[[], float] = time.time) -> int:
+    """Hatalı videoları gözleme geri alır; sonraki taramalarda yeniden denenir."""
+    if not disk_bagli_mi(a):
+        print(f"Disk bulunamadı: {a.kok} bağlı değil.", file=sys.stderr)
+        return 2
+    a.calisma.mkdir(parents=True, exist_ok=True)
+    with open(a.calisma / "video.kilit", "w") as kilit:
+        try:
+            fcntl.flock(kilit, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print("Video hazırlayıcı şu an çalışıyor (bir video dönüştürülüyor "
+                  "olabilir). Biraz sonra yeniden deneyin.", file=sys.stderr)
+            return 1
+        kayit = _durum_oku(a.video_durum)
+        n = 0
+        for k in kayit.values():
+            if k.get("durum") == "hata":
+                k.update(durum="gozlemde", mesaj="", gorulme=simdi())
+                n += 1
+        if n:
+            _atomik_yaz(a.video_durum, kayit)
+    print(f"{n} video yeniden denenecek (birkaç dakika içinde).")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     ayri = argparse.ArgumentParser(prog="kutu.video",
                                    description="Aile Kutusu video hazırlayıcı")
-    ayri.add_subparsers(dest="komut", required=True).add_parser(
-        "tara", help="Filmler ve Diziler klasörlerini tara")
-    ayri.parse_args(argv)
+    alt = ayri.add_subparsers(dest="komut", required=True)
+    alt.add_parser("tara",
+                   help="Filmler, Diziler ve Rehberler klasörlerini tara")
+    alt.add_parser("yeniden-dene",
+                   help="Hazırlanamayan videoları yeniden denemeye al")
+    args = ayri.parse_args(argv)
+    if args.komut == "yeniden-dene":
+        return yeniden_dene(yukle())
     return calistir(yukle())
 
 

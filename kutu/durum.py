@@ -294,7 +294,12 @@ def metin(d: dict) -> str:
     if d["uyarilar"]:
         s.append("")
         s.append("Uyarılar:")
-        s += [f"- {u}" for u in d["uyarilar"]]
+        hatalar = (d.get("video") or {}).get("hatalar") or []
+        for u in d["uyarilar"]:
+            s.append(f"- {u}")
+            if u.endswith("video hazırlanamadı."):
+                # her biri "yol: neden"; ffmpeg mesajının yalnız ilk satırı
+                s += [f"    {(h.splitlines() or [''])[0]}" for h in hatalar]
     else:
         s.append("Her şey yolunda.")
     return "\n".join(s)
