@@ -28,9 +28,23 @@ Tasarım kararları: `docs/2026-12-15-aile-kutusu-tasarim.md`.
 - 1 TB SSD'de film, dizi ve rehber videoları için yaklaşık **720 GB** kalır.
 - 10 GB'ı aşan dev film dosyaları yerine **2–4 GB'lık 1080p H.264 (x264)** dosyaları tercih edin;
   hem yer kazanırsınız hem de kutu bunları dönüştürmeden oynatır.
-- Yer yetmezse `config/icerik.conf` içinde `wikipedia_en_all_maxi` satırının başına `#` koyup
-  `# wikipedia  wikipedia_en_all_nopic` satırındaki `#` işaretini kaldırın (yaklaşık 65 GB kazanılır),
-  sonra `sudo ./icerik-indir.sh` komutunu yeniden çalıştırın.
+- Yer yetmezse İngilizce Vikipedi'nin resimsiz sürümüne geçin (yaklaşık 65 GB kazanılır). Listeden
+  çıkarılan satırın dosyası kendiliğinden **silinmez**; bu yüzden sırayla:
+  1. Eski dosyayı silin (Kiwix yeniden başlayınca dosyayı bırakır, yer boşalır):
+
+     ```
+     sudo rm /srv/kutu/zim/wikipedia_en_all_maxi_*.zim && sudo systemctl restart kiwix
+     ```
+  2. Depo klasöründeki `config/icerik.conf` içinde `wikipedia_en_all_maxi` satırının başına `#` koyun,
+     `# wikipedia  wikipedia_en_all_nopic` satırındaki `#` işaretini kaldırın.
+  3. `tmux` içinde düzenlediğiniz listeyle indirin (saatler sürebilir):
+
+     ```
+     sudo ./icerik-indir.sh config/icerik.conf
+     ```
+
+     Kutu kendi kopyasını (`/opt/aile-kutusu/config/icerik.conf`) kullanır; düzenlenmiş liste ancak
+     bir sonraki `sudo ./kur.sh` ile oraya kopyalanır. O zamana kadar arşivleri hep bu komutla güncelleyin.
 
 ## Kurulum
 
@@ -70,8 +84,10 @@ kullanmayın: kurulum Wi-Fi'yi yeniden yapılandırır ve bağlantınız kopar.
    Bağlantı koparsa yeniden SSH ile bağlanıp `tmux attach` yazın. Kurulum şunları sorar:
    Wi-Fi adı (varsayılan `AileKutusu`), Wi-Fi bandı (5 GHz için `a`, eski cihazlar için `bg`),
    Wi-Fi şifresi (en az 8 karakter, Türkçe harf kullanmayın), Ağ klasörleri (Samba) şifresi
-   (kullanıcı adı `kutu`), Jellyfin yönetici adı (boş bırakırsanız Jellyfin ayarları atlanır; ad yazarsanız şifre zorunludur) ve şifresi, aile üyelerinin adları
+   (kullanıcı adı `kutu`), Jellyfin yönetici adı ve şifresi, aile üyelerinin adları
    (ör. `Ayşe, Ali`; `Misafir` profili kendiliğinden eklenir). USB Wi-Fi takılıysa ev Wi-Fi'si de sorulur.
+   İlk kurulumda Samba şifresi ve Jellyfin yönetici adı zorunludur. Yeniden kurulumda boş
+   bırakılabilirler: Samba şifresi değişmez, Jellyfin ayarları atlanır.
 6. **Arşivleri indirin.** Saatler sürebilir; kesilirse aynı komutla kaldığı yerden devam eder.
 
    ```
@@ -79,6 +95,10 @@ kullanmayın: kurulum Wi-Fi'yi yeniden yapılandırır ve bağlantınız kopar.
    ```
 7. **Videoları ekleyin.** Aile bilgisayarından ağ klasörlerine kopyalayın (`docs/kullanim.md`).
    İlk toplu yükleme için bilgisayarı ve kutuyu aynı ev ağına **kabloyla** bağlayın; Wi-Fi çok yavaştır.
+   Ev ağında `kutu.lan` adı çalışmaz (yalnız kutunun kendi Wi-Fi'sinde geçerlidir). Bunun yerine
+   `\\<pi-adı>.local` (Windows) / `smb://<pi-adı>.local` (Mac) yazın; `<pi-adı>` Imager'da verdiğiniz
+   addır (`hostname` komutu gösterir). Olmazsa Pi'nin ev ağı adresini `hostname -I` ile öğrenin
+   (`10.42.0.1` dışındaki adres, ör. `192.168.1.40`) ve `\\192.168.1.40` / `smb://192.168.1.40` yazın.
    İnternet de bağlıysa Jellyfin afişleri indirir.
 8. **Durumu kontrol edin.**
 
@@ -95,6 +115,7 @@ Her adım tekrar çalıştırılabilir. Gerçek Pi üzerinde neyi nasıl doğrul
 - Vikipedi: `http://kutu.lan/wiki/`
 - Filmler ve Diziler: `http://kutu.lan/jellyfin`
 - Ağ klasörleri: `\\kutu.lan` (Windows), `smb://kutu.lan` (Mac); paylaşımlar `Filmler`, `Diziler`, `Rehberler`; kullanıcı `kutu`
+  (ev ağından kabloyla: `\\<pi-adı>.local` ya da Pi'nin ev ağı adresi; 7. adıma bakın)
 
 ## Kütüphaneler
 
@@ -125,17 +146,24 @@ Yeniden kurulumda boş bıraktığınız şifreler değişmez. Wi-Fi adı ve ban
 | Uyarı | Anlamı ve çözüm |
 |---|---|
 | Disk bulunamadı. SSD takılı mı? Takılıysa kutuyu yeniden başlatın. | SSD görünmüyor. Kabloyu ve mavi portu kontrol edin, `sudo poweroff` ile kapatıp yeniden açın. Disk yokken SD karta hiçbir şey yazılmaz. |
-| Disk dolmak üzere (%N dolu). | Diskin %90'ı dolu. Gereksiz videoları silin ya da `wikipedia_en_all_nopic`'e geçin (yukarıya bakın). |
+| Disk dolmak üzere (%N dolu). | Diskin %90'ı dolu. Gereksiz videoları silin ya da `wikipedia_en_all_nopic`'e geçin ("SSD'de yer nasıl kullanılır?" bölümüne bakın: önce eski `maxi` dosyasını silin, yalnız satırı değiştirmek yer açmaz). |
 | Güç yetersiz (düşük voltaj). Resmi 27 W adaptörü kullanın. | Pi yeterli elektrik alamadı. Resmi 27 W adaptör ve iyi bir kablo kullanın. |
 | Adaptör 5 A bildirmiyor; SSD'ye yeterli güç gitmeyebilir. | Adaptör 5 V / 5 A vermiyor. Resmi 27 W adaptöre geçin. |
 | SSD yavaş porta takılı. Mavi (USB 3) porta takın. | SSD siyah (USB 2) porttadır. Mavi porta takın. |
 | Kutu çok ısındı (N °C). Havalandırmayı kontrol edin. | Fanı ve kasanın hava deliklerini kontrol edin. |
 | Vikipedi (Kiwix) / Filmler (Jellyfin) / Web sunucusu / Ağ klasörleri (Samba) çalışmıyor. | İlgili servis durmuş. `sudo systemctl restart kiwix` / `jellyfin` / `nginx` / `smbd` deneyin. Sürerse `sudo ./kur.sh`'yi yeniden çalıştırın. Kiwix, arşivler indirilmeden önce çalışmayabilir. |
-| N video hazırlanamadı. | Bazı videolar dönüştürülemedi (bozuk dosya olabilir). Orijinal dosya silinmez; `journalctl -u kutu-video` günlüğüne bakın, dosyayı değiştirin ya da silin. |
+| N video hazırlanamadı. | Bazı videolar hazırlanamadı (bozuk dosya olabilir). Orijinal dosya silinmez. Hangi dosyalar olduğu `sudo ./durum.sh` çıktısında uyarının altında yazar; ayrıntı için `journalctl -u kutu-video \| grep HATA`. Dosyayı değiştirin ya da silin. Aynı dosyaları yeniden denemek için: `sudo -u kutu env PYTHONPATH=/opt/aile-kutusu python3 -m kutu.video yeniden-dene` |
 | SSD yıpranmış (%N). Yedeğini alıp değiştirmeyi düşünün. | SSD ömrünün sonuna yaklaşıyor. |
 
-Wi-Fi ağı görünmüyorsa telefon 5 GHz desteklemiyor olabilir: `/etc/aile-kutusu/ayarlar.conf`
-içinde `WIFI_BANT='bg'` yapıp `sudo ./kur.sh`'yi yeniden çalıştırın.
+Wi-Fi ağı görünmüyorsa telefon 5 GHz desteklemiyor olabilir. 2.4 GHz'e geçmek için (internet gerekmez;
+Ethernet ile SSH'tan yazın):
+
+```
+sudo nmcli connection modify AileKutusu 802-11-wireless.band bg 802-11-wireless.channel 6 && sudo nmcli connection up AileKutusu
+```
+
+Sonraki `sudo ./kur.sh` çalıştırmaları da bunu korusun diye `/etc/aile-kutusu/ayarlar.conf` içinde
+`WIFI_BANT='bg'` yapın (ör. `sudo nano /etc/aile-kutusu/ayarlar.conf`).
 
 ## Lisans ve bildirimler
 

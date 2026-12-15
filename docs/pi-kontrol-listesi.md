@@ -94,8 +94,9 @@ Komutlar Pi'ye SSH ile (Ethernet üzerinden) bağlıyken yazılır.
 - [ ] **HEVC (H.265) örneği dönüştürülüyor**
   - Nasıl: Bilgisayardan `\\10.42.0.1\Filmler` klasörüne (kullanıcı `kutu`) bir HEVC
     film kopyalayın. Birkaç dakika sonra ana sayfadaki video kuyruğuna ve
-    `journalctl -u kutu-video` çıktısına bakın.
-  - İyi sonuç: Kopyalama bitince dosya kuyruğa giriyor, dönüştürülüyor; sonunda aynı
+    `journalctl -u kutu-video` çıktısındaki `TAMAM:` / `HATA:` satırlarına bakın.
+  - İyi sonuç: Kopyalama bitince dosya kuyruğa giriyor, dönüştürülüyor; günlükte
+    `TAMAM: filmler/<dosya> (dönüştürüldü)` satırı çıkıyor (`HATA:` satırı yok); sonunda aynı
     adlı `.mkv` dosyası kalıyor ve
     `ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,pix_fmt -of csv=p=0 <dosya>`
     `h264,yuv420p` veriyor. Jellyfin'de bu film de *Direct Play* oynuyor.

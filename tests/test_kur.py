@@ -90,7 +90,8 @@ case $ad in
     done ;;
   getent) [ -f "$D/kullanici-$2-$3" ] || exit 2 ;;
   groupadd|useradd) touch "$D/kullanici-$([ "$ad" = groupadd ] && echo group || echo passwd)-$son" ;;
-  smbpasswd) echo "smbpasswd satir=$(wc -l)" >> "$SAHTE_KAYIT" ;;
+  smbpasswd) echo "smbpasswd satir=$(wc -l)" >> "$SAHTE_KAYIT"; touch "$D/samba-kutu" ;;
+  pdbedit) [ -f "$D/samba-kutu" ] && echo "kutu:999:" ;;
   systemctl)
     if [ "$*" = "restart jellyfin" ]; then
       if [ -f "$KUR_KOK/etc/aile-kutusu/jellyfin.env" ] \
@@ -155,6 +156,7 @@ SAHTE_ADLAR = [
     "mount", "mountpoint", "systemctl", "ip", "curl", "gpg", "apt-get",
     "tune2fs", "getent", "groupadd", "useradd", "usermod", "smbpasswd", "chown",
     "systemd-tmpfiles", "raspi-config", "nmcli", "nginx", "testparm", "python3",
+    "pdbedit",
 ]
 
 
@@ -412,12 +414,34 @@ def test_kur_sahte_ortamda_bastan_sona(sahte):
     # Son
     assert "Kutu durumu: iyi" in s.stdout
     assert "http://kutu.lan" in s.stdout and "Ev Ağı 'Kutu'" in s.stdout
+    assert "\\\\10.42.0.1\\Rehberler" in s.stdout
+
+
+def test_kur_ilk_kurulumda_samba_sifresi_ve_jellyfin_yoneticisi_zorunlu(sahte):
+    kok = sahte.kok
+    _pi_hazirla(kok)
+    girdi = "\n".join([
+        "AileKutusu", "a", "sifre1234", "sifre1234",
+        "",                       # Samba şifresi boş → yeniden sorulur
+        "sambasifre", "sambasifre",
+        "",                       # Jellyfin yönetici adı boş → yeniden sorulur
+        "yonetici", "jfsifre", "jfsifre", "",
+    ]) + "\n"
+    s = sahte.calistir(KUR, girdi=girdi, SAHTE_MOUNTPOINT="0")
+    cikti = s.stdout + s.stderr
+    assert s.returncode == 0, cikti
+    assert cikti.count("Boş bırakılamaz.") == 2
+    tum = "\n".join(sahte.cagrilar())
+    assert "smbpasswd satir=2" in tum
+    assert "jellyfin-kur sifre=var" in tum
 
 
 def test_kur_yeniden_calistirma_degerleri_korur(sahte):
     kok = sahte.kok
     _pi_hazirla(kok)
-    ilk = "\n".join(["AileKutusu", "a", "sifre1234", "sifre1234", "", "", ""]) + "\n"
+    ilk = "\n".join(["AileKutusu", "a", "sifre1234", "sifre1234",
+                     "sambasifre", "sambasifre", "yonetici", "jfsifre", "jfsifre",
+                     ""]) + "\n"
     s = sahte.calistir(KUR, girdi=ilk, SAHTE_MOUNTPOINT="0")
     assert s.returncode == 0, s.stdout + s.stderr
     ayar = kok / "etc/aile-kutusu/ayarlar.conf"
@@ -454,6 +478,9 @@ def test_usb_wifi_eski_profil_yalniz_basarida_silinir(sahte, basarili):
     (kok / "sys" / "class" / "net" / "wlan1").mkdir(parents=True)
     (kok / "etc/aile-kutusu").mkdir(parents=True)
     (kok / "etc/aile-kutusu/ayarlar.conf").write_text("WIFI_ADI='AileKutusu'\nWIFI_BANT='a'\n")
+    # önceden kurulmuş: Samba kullanıcısı ve Jellyfin anahtarı var (şifreler boş geçilebilir)
+    (sahte.durum / "samba-kutu").touch()
+    (kok / "etc/aile-kutusu/jellyfin.key").write_text("anahtar\n")
     girdi = "\n".join(["", "", "", "e", "YeniModem", "yenisifre1"]) + "\n"
     ek = {} if basarili else {"SAHTE_EV_HATA": "1"}
     s = sahte.calistir(KUR, girdi=girdi, SAHTE_MOUNTPOINT="0", **ek)

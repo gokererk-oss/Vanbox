@@ -49,6 +49,8 @@ def test_nginx_yollar():
                      "no-cache", "proxy_buffering off"]:
         assert beklenen in metin, beklenen
     assert "http {" not in metin
+    # SD kart yıpranmasın: erişim günlüğü tutulmaz
+    assert "access_log off;" in metin
 
 
 def test_samba_gecerli(tmp_path):

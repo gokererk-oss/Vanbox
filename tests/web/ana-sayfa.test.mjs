@@ -61,6 +61,7 @@ test('kitap kartları', async () => {
   assert.equal(await kartlar.first().getAttribute('href'), '/wiki/content/wikipedia_tr_all_maxi_2026-10');
   assert.match(await kartlar.first().innerText(), /Vikipedi/);
   assert.match(await kartlar.first().innerText(), /Türkçe/);
+  assert.match(await kartlar.nth(2).innerText(), /Çok dilli/);
   assert.equal(await s.getByRole('link', { name: /Tüm arşivler/ }).getAttribute('href'), '/wiki/');
   await s.close();
 });

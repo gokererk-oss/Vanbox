@@ -85,7 +85,8 @@ Her seferinde şunlar sorulur:
 
 Kopyalama bitince birkaç dakika bekleyin; film **Filmler ve Diziler** bölümünde kendiliğinden görünür. Bazı videolar
 önce kutuda otomatik hazırlanır. Bu uzun sürebilir (iki saatlik film yaklaşık iki saat). Kutu bunu
-kendi yapar, siz bir şey yapmayın.
+kendi yapar, siz bir şey yapmayın. Yeni film listede hemen görünse de hazırlanması bitene kadar
+oynamayabilir. Ana sayfadaki **Kutu Durumu** bölümünde "video hazırlanıyor" yazıyorsa biraz daha bekleyin.
 
 ## 7. Dosya adları nasıl olmalı?
 

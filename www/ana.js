@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   var DIL = { tur: 'Türkçe', eng: 'İngilizce', deu: 'Almanca', fra: 'Fransızca',
-              ara: 'Arapça', rus: 'Rusça', spa: 'İspanyolca' };
+              ara: 'Arapça', rus: 'Rusça', spa: 'İspanyolca', mul: 'Çok dilli' };
 
   function $(id) { return document.getElementById(id); }
   function bos(el) { while (el.firstChild) el.removeChild(el.firstChild); }

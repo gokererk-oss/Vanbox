@@ -230,6 +230,14 @@ kontrol() {
   esac
 }
 
+# Samba'da 'kutu' kullanıcısı var mı? (İlk kurulumda samba henüz kurulu değildir.)
+samba_kullanicisi_var() {
+  local adlar
+  command -v pdbedit >/dev/null 2>&1 || return 1
+  adlar=$(pdbedit -L 2>/dev/null | cut -d: -f1) || return 1
+  grep -qx kutu <<< "$adlar"
+}
+
 sorular() {
   adim "Sorular"
   local f=$K$AYAR_DOSYASI degerler cevap
@@ -276,8 +284,21 @@ print(a.wifi_bant)
   else
     sifre_sor "Wi-Fi şifresi (en az 8 karakter)" WIFI_SIFRE 8 hayir wifi
   fi
-  sifre_sor "Ağ klasörleri (Samba) şifresi, kullanıcı adı 'kutu' (boş: değiştirme)" SAMBA_SIFRE 1 evet
-  sor "Jellyfin yönetici kullanıcı adı (boş: Jellyfin ayarlarını atla): " JF_YONETICI
+  if samba_kullanicisi_var; then
+    sifre_sor "Ağ klasörleri (Samba) şifresi, kullanıcı adı 'kutu' (boş: değiştirme)" SAMBA_SIFRE 1 evet
+  else
+    sifre_sor "Ağ klasörleri (Samba) şifresi, kullanıcı adı 'kutu'" SAMBA_SIFRE 1 hayir
+  fi
+  if [ -f "$K$AYAR_DIZINI/jellyfin.key" ]; then
+    sor "Jellyfin yönetici kullanıcı adı (boş: Jellyfin ayarlarını atla): " JF_YONETICI
+  else
+    # İlk kurulum: Jellyfin ayarlanmadan profiller ve kütüphaneler oluşmaz.
+    while true; do
+      sor "Jellyfin yönetici kullanıcı adı: " JF_YONETICI
+      [ -n "$JF_YONETICI" ] && break
+      echo "Boş bırakılamaz."
+    done
+  fi
   if [ -n "$JF_YONETICI" ]; then
     sifre_sor "Jellyfin yönetici şifresi" JF_SIFRE 1 hayir
     sor "Aile üyelerinin adları, virgülle (ör. Ayşe, Ali; boş: yalnız Misafir): " AILE
@@ -579,8 +600,8 @@ son() {
   printf '  Ana sayfa:      http://kutu.lan  (ya da http://%s)\n' "$HOTSPOT_IP"
   printf '  Vikipedi:       http://kutu.lan/wiki/\n'
   printf '  Filmler/diziler/rehberler: http://kutu.lan/jellyfin/\n'
-  printf '  Ağ klasörleri:  \\\\%s\\Filmler ve \\\\%s\\Diziler (Windows), smb://%s/Filmler (Mac), kullanıcı: kutu\n' \
-    "$HOTSPOT_IP" "$HOTSPOT_IP" "$HOTSPOT_IP"
+  printf '  Ağ klasörleri:  \\\\%s\\Filmler, \\\\%s\\Diziler ve \\\\%s\\Rehberler (Windows), smb://%s/Filmler (Mac), kullanıcı: kutu\n' \
+    "$HOTSPOT_IP" "$HOTSPOT_IP" "$HOTSPOT_IP" "$HOTSPOT_IP"
   echo
   echo "Sıradaki adım: Vikipedi arşivlerini indirmek için: sudo ./icerik-indir.sh"
 }
