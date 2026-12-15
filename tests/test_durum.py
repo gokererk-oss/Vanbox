@@ -1,0 +1,200 @@
+import json
+import os
+import struct
+import subprocess
+import sys
+from dataclasses import replace
+
+from kutu import durum
+
+KOK_DIZIN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def test_throttled_coz():
+    assert durum.throttled_coz(0x50005) == {
+        "simdi_dusuk": True, "daha_once_dusuk": True,
+        "simdi_kisildi": True, "daha_once_kisildi": True}
+    assert not any(durum.throttled_coz(0).values())
+
+
+def test_adaptor_5a(tmp_path):
+    yol = tmp_path / "max_current"
+    yol.write_bytes(struct.pack(">I", 5000))
+    assert durum.adaptor_5a_mi(yol) is True
+    yol.write_bytes(struct.pack(">I", 3000))
+    assert durum.adaptor_5a_mi(yol) is False
+    assert durum.adaptor_5a_mi(tmp_path / "yok") is None
+
+
+def test_usb_hizi_sahte_sysfs(tmp_path):
+    disk = tmp_path / "devices/usb2/2-1/2-1:1.0/host0/block/sda"
+    disk.mkdir(parents=True)
+    (tmp_path / "devices/usb2/2-1/speed").write_text("5000\n")
+    (disk / "sda1").mkdir()
+    (disk / "sda1" / "partition").write_text("1\n")
+    sinif = tmp_path / "class/block"
+    sinif.mkdir(parents=True)
+    (sinif / "sda").symlink_to(disk)
+    assert durum.usb_hizi("sda", sys_kok=tmp_path) == 5000
+    assert durum.usb_hizi("yok", sys_kok=tmp_path) is None
+
+
+def test_kitaplari_oku(tmp_path):
+    xml = tmp_path / "library.xml"
+    xml.write_text(
+        '<library version="20110515"><book id="1" '
+        'path="/srv/kutu/zim/wikipedia_tr_all_maxi_2026-10.zim" '
+        'title="Vikipedi" language="tur"/></library>', encoding="utf-8")
+    k = durum.kitaplari_oku(xml)
+    assert k == [{"ad": "wikipedia_tr_all_maxi_2026-10", "baslik": "Vikipedi",
+                  "dil": "tur",
+                  "url": "/wiki/content/wikipedia_tr_all_maxi_2026-10"}]
+    assert durum.kitaplari_oku(tmp_path / "yok.xml") == []
+
+
+def _temel():
+    return {
+        "disk": {"bagli": True, "toplam": 100, "bos": 50, "yuzde_dolu": 50},
+        "sicaklik": 50.0,
+        "voltaj": {"simdi_dusuk": False, "daha_once_dusuk": False,
+                   "simdi_kisildi": False, "daha_once_kisildi": False},
+        "adaptor_5a": True, "ssd_usb_mbps": 5000, "ssd_yipranma": 10,
+        "servisler": {"kiwix": True, "jellyfin": True, "nginx": True,
+                      "smbd": True},
+        "video": {"hatalar": []},
+    }
+
+
+def test_disk_yok_uyarisi():
+    d = _temel()
+    d["disk"] = {"bagli": False, "toplam": None, "bos": None,
+                 "yuzde_dolu": None}
+    assert durum.uyarilari_uret(d) == [
+        "Disk bulunamadı. SSD takılı mı? Takılıysa kutuyu yeniden başlatın."]
+
+
+def test_uyari_yok():
+    assert durum.uyarilari_uret(_temel()) == []
+
+
+def test_uyari_metinleri():
+    d = _temel()
+    d["disk"]["yuzde_dolu"] = 93
+    d["voltaj"]["daha_once_dusuk"] = True
+    d["adaptor_5a"] = False
+    d["ssd_usb_mbps"] = 480
+    d["sicaklik"] = 81.4
+    d["servisler"] = {"kiwix": False, "jellyfin": False, "nginx": False,
+                      "smbd": False}
+    d["video"] = {"hatalar": ["a", "b"]}
+    d["ssd_yipranma"] = 85
+    assert durum.uyarilari_uret(d) == [
+        "Disk dolmak üzere (%93 dolu).",
+        "Güç yetersiz (düşük voltaj). Resmi 27 W adaptörü kullanın.",
+        "Adaptör 5 A bildirmiyor; SSD'ye yeterli güç gitmeyebilir.",
+        "SSD yavaş porta takılı. Mavi (USB 3) porta takın.",
+        "Kutu çok ısındı (81 °C). Havalandırmayı kontrol edin.",
+        "Vikipedi (Kiwix) çalışmıyor.",
+        "Filmler (Jellyfin) çalışmıyor.",
+        "Web sunucusu çalışmıyor.",
+        "Ağ klasörleri (Samba) çalışmıyor.",
+        "2 video hazırlanamadı.",
+        "SSD yıpranmış (%85). Yedeğini alıp değiştirmeyi düşünün.",
+    ]
+
+
+def test_topla_komutlar_yokken(ayarlar, tmp_path, monkeypatch):
+    bos = tmp_path / "bosbin"
+    bos.mkdir()
+    monkeypatch.setenv("PATH", str(bos))
+    d = durum.topla(ayarlar, sys_kok=tmp_path / "sahte-sys")
+    assert d["sicaklik"] is None
+    assert d["voltaj"] is None
+    assert d["ssd_usb_mbps"] is None
+    assert d["ssd_yipranma"] is None
+    assert d["servisler"] == {"kiwix": None, "jellyfin": None,
+                              "nginx": None, "smbd": None}
+    assert d["video"] is None
+    assert d["kitaplar"] == []
+    assert d["disk"]["bagli"] is True
+    assert d["disk"]["toplam"] > 0
+    assert d["wifi_adi"] == "AileKutusu"
+    assert d["uyarilar"] == []
+
+
+def _sahte_bin(tmp_path, monkeypatch):
+    b = tmp_path / "sahtebin"
+    b.mkdir()
+    for ad, govde in {
+        "vcgencmd": 'case "$1" in measure_temp) echo "temp=48.2\'C";; '
+                    'get_throttled) echo "throttled=0x50005";; esac',
+        "systemctl": 'case "$2" in kiwix) echo active;; *) echo inactive; '
+                     'exit 3;; esac',
+    }.items():
+        p = b / ad
+        p.write_text("#!/bin/sh\n" + govde + "\n")
+        p.chmod(0o755)
+    monkeypatch.setenv("PATH", str(b))
+
+
+def test_topla_sahte_komutlar(ayarlar, tmp_path, monkeypatch):
+    _sahte_bin(tmp_path, monkeypatch)
+    d = durum.topla(ayarlar, sys_kok=tmp_path / "sahte-sys")
+    assert d["sicaklik"] == 48.2
+    assert d["voltaj"]["simdi_dusuk"] is True
+    assert d["servisler"]["kiwix"] is True
+    assert d["servisler"]["nginx"] is False
+    assert "Web sunucusu çalışmıyor." in d["uyarilar"]
+
+
+def test_sicaklik_sysfs_yedegi(ayarlar, tmp_path, monkeypatch):
+    bos = tmp_path / "bosbin"
+    bos.mkdir()
+    monkeypatch.setenv("PATH", str(bos))
+    t = tmp_path / "sys/class/thermal/thermal_zone0"
+    t.mkdir(parents=True)
+    (t / "temp").write_text("52000\n")
+    d = durum.topla(ayarlar, sys_kok=tmp_path / "sys")
+    assert d["sicaklik"] == 52.0
+
+
+def test_video_json_okunur(ayarlar):
+    v = {"bekleyen": 2, "isleniyor": None, "duraklatildi_voltaj": False,
+         "hatalar": []}
+    (ayarlar.calisma / "video.json").write_text(json.dumps(v))
+    assert durum.topla(ayarlar)["video"] == v
+
+
+def test_yaz_atomik_json_ve_gecersiz_utf8(ayarlar):
+    ham = "film-\udce9.mkv"  # surrogateescape ile okunmuş bozuk bayt
+    (ayarlar.calisma / "video.json").write_bytes(
+        json.dumps({"bekleyen": 0, "isleniyor": None,
+                    "duraklatildi_voltaj": False, "hatalar": [ham]},
+                   ensure_ascii=False).encode("utf-8", "surrogateescape"))
+    durum.yaz(ayarlar)
+    metin = (ayarlar.calisma / "durum.json").read_bytes().decode("utf-8")
+    d = json.loads(metin)
+    assert d["video"]["hatalar"] == ["film-�.mkv"]
+    assert "1 video hazırlanamadı." in d["uyarilar"]
+    assert not [p for p in ayarlar.calisma.iterdir() if p.name.endswith(".tmp")]
+
+
+def test_metin_cikis_kodu(ayarlar, capsys, monkeypatch):
+    monkeypatch.setattr(durum, "yukle", lambda: ayarlar)
+    monkeypatch.setattr(durum, "disk_bagli_mi", lambda a: False)
+    assert durum.main(["metin"]) == 1
+    cikti = capsys.readouterr().out
+    assert "Disk bulunamadı" in cikti
+    monkeypatch.setattr(durum, "disk_bagli_mi", lambda a: True)
+    d = durum.topla(ayarlar)
+    d["uyarilar"] = []
+    monkeypatch.setattr(durum, "topla", lambda a: d)
+    assert durum.main(["metin"]) == 0
+
+
+def test_durum_sh_shellcheck():
+    import shutil
+    if not shutil.which("shellcheck"):
+        return
+    yol = os.path.join(KOK_DIZIN, "durum.sh")
+    assert subprocess.run(["shellcheck", "-S", "warning", yol]).returncode == 0
