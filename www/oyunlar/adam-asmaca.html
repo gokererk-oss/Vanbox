@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Adam Asmaca · Aile Kutusu</title>
+<link rel="stylesheet" href="/stil.css">
+<link rel="stylesheet" href="/oyunlar/ortak.css">
+<style>
+  #cizim { display: block; width: 100%; max-width: 220px; height: auto; margin: 0 auto; color: var(--yazi); }
+  #cizim .parca { visibility: hidden; }
+  #cizim .parca.gorunur { visibility: visible; }
+  #kelime {
+    display: flex; justify-content: center; gap: 6px; margin: 12px 0 16px;
+    flex-wrap: nowrap;
+  }
+  #kelime span {
+    flex: 0 1 34px; min-width: 0; height: 46px;
+    display: flex; align-items: center; justify-content: center;
+    border-bottom: 4px solid var(--yazi); font-size: 1.7rem; font-weight: 700;
+  }
+  #kelime.kayip span.eksik { color: var(--uyari-cizgi); }
+  #klavye {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px;
+    max-width: 480px; margin: 0 auto;
+  }
+  #klavye .dugme { min-height: 50px; padding: 0; font-size: 1.3rem; }
+  #klavye .dugme.dogru:disabled { background: var(--basari-zemin); color: var(--basari-yazi); border-color: var(--basari-cizgi); opacity: 1; }
+  #klavye .dugme.yanlis:disabled { opacity: 0.35; text-decoration: line-through; }
+</style>
+</head>
+<body>
+<nav class="gezinme" aria-label="Gezinme">
+  <a href="/">← Ana sayfa</a>
+  <a href="/oyunlar/">Oyunlar</a>
+</nav>
+<main class="oyun-alani">
+  <h1>Adam Asmaca</h1>
+  <div class="skorlar">
+    <div class="skor"><span>Kalan hak</span><strong id="hak">6</strong></div>
+    <div class="skor"><span>Seri</span><strong id="seri">0</strong></div>
+    <div class="skor"><span>En uzun seri</span><strong id="en-iyi">0</strong></div>
+  </div>
+
+  <svg id="cizim" viewBox="0 0 200 170" role="img" aria-label="Adam asmaca çizimi">
+    <g fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 160 H120 M50 160 V12 H130 V30 M50 42 L80 12"/>
+      <circle class="parca" cx="130" cy="47" r="17"/>
+      <path class="parca" d="M130 64 V112"/>
+      <path class="parca" d="M130 78 L108 98"/>
+      <path class="parca" d="M130 78 L152 98"/>
+      <path class="parca" d="M130 112 L112 142"/>
+      <path class="parca" d="M130 112 L148 142"/>
+    </g>
+  </svg>
+
+  <div id="kelime" aria-live="polite"></div>
+  <div id="klavye" role="group" aria-label="Harfler"></div>
+
+  <div id="mesaj" class="mesaj" role="status" hidden></div>
+  <div class="alt-dugmeler">
+    <button id="yeni" class="dugme ana" type="button">Yeni kelime</button>
+  </div>
+</main>
+<script type="module" src="/oyunlar/adam-asmaca.js"></script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Sudoku · Aile Kutusu</title>
+<link rel="stylesheet" href="/stil.css">
+<link rel="stylesheet" href="/oyunlar/ortak.css">
+<style>
+  #tahta {
+    display: grid; grid-template-columns: repeat(9, 1fr);
+    width: 100%; max-width: 450px; margin: 0 auto;
+    border: 3px solid var(--yazi); border-radius: 6px; overflow: hidden;
+    background: var(--kart); touch-action: manipulation;
+  }
+  .hucre {
+    aspect-ratio: 1; min-width: 0; padding: 0; border: 0; border-radius: 0;
+    border-right: 1px solid var(--cizgi); border-bottom: 1px solid var(--cizgi);
+    background: var(--kart); color: var(--vurgu);
+    font-size: 1.45rem; font-weight: 600; line-height: 1; cursor: pointer;
+  }
+  .hucre[data-c="8"] { border-right: 0; }
+  .hucre[data-c="2"], .hucre[data-c="5"] { border-right: 2px solid var(--yazi); }
+  .hucre[data-r="2"], .hucre[data-r="5"] { border-bottom: 2px solid var(--yazi); }
+  .hucre[data-r="8"] { border-bottom: 0; }
+  .hucre.verilen { color: var(--yazi); font-weight: 700; }
+  .hucre.vurgulu { background: var(--hafif); }
+  .hucre.ayni { background: var(--secili); }
+  .hucre.secili { background: var(--secili); box-shadow: inset 0 0 0 3px var(--vurgu); }
+  .hucre.hata { color: var(--uyari-cizgi); background: var(--uyari-zemin); }
+  .hucre.secili.hata { box-shadow: inset 0 0 0 3px var(--uyari-cizgi); }
+  .hucre:focus-visible { outline: 3px solid var(--vurgu); outline-offset: -3px; }
+
+  #rakamlar {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
+    max-width: 450px; margin: 14px auto 0;
+  }
+  #rakamlar .dugme { min-height: 56px; padding: 0; font-size: 1.5rem; }
+  #rakamlar .sil { font-size: 1rem; }
+</style>
+</head>
+<body>
+<nav class="gezinme" aria-label="Gezinme">
+  <a href="/">← Ana sayfa</a>
+  <a href="/oyunlar/">Oyunlar</a>
+</nav>
+<main class="oyun-alani">
+  <h1>Sudoku</h1>
+  <div class="secenekler" role="group" aria-label="Zorluk">
+    <button class="dugme" type="button" data-zorluk="kolay" aria-pressed="true">Kolay</button>
+    <button class="dugme" type="button" data-zorluk="orta" aria-pressed="false">Orta</button>
+    <button class="dugme" type="button" data-zorluk="zor" aria-pressed="false">Zor</button>
+  </div>
+  <div class="skorlar">
+    <div class="skor"><span>Süre</span><strong id="sure">00:00</strong></div>
+    <div class="skor"><span>En iyi süre</span><strong id="en-iyi">—</strong></div>
+  </div>
+
+  <div id="tahta" role="group" aria-label="Sudoku tahtası"></div>
+
+  <div id="rakamlar" role="group" aria-label="Rakamlar">
+    <button class="dugme" type="button" data-rakam="1">1</button>
+    <button class="dugme" type="button" data-rakam="2">2</button>
+    <button class="dugme" type="button" data-rakam="3">3</button>
+    <button class="dugme" type="button" data-rakam="4">4</button>
+    <button class="dugme" type="button" data-rakam="5">5</button>
+    <button class="dugme" type="button" data-rakam="6">6</button>
+    <button class="dugme" type="button" data-rakam="7">7</button>
+    <button class="dugme" type="button" data-rakam="8">8</button>
+    <button class="dugme" type="button" data-rakam="9">9</button>
+    <button class="dugme sil" type="button" data-rakam="0">Sil</button>
+  </div>
+
+  <div id="mesaj" class="mesaj" role="status" hidden></div>
+  <div class="alt-dugmeler">
+    <button id="yeni" class="dugme ana" type="button">Yeni bulmaca</button>
+  </div>
+</main>
+<script type="module" src="/oyunlar/sudoku.js"></script>
+</body>
+</html>
