@@ -52,7 +52,7 @@ Kutu tak-çalıştır olmalı; aile üyelerinin teknik bilgisi gerekmemeli.
 
 - Donanım: Raspberry Pi 5 (4 GB), resmi Pi 5 kasası (dahili fanlı),
   **5 V / 5 A veren adaptör (resmi 27 W)** — 5 A olmadan Pi USB akımını 600 mA'e kısar,
-  **2 TB USB 3 harici SSD** (kendi güç kablosu olmayan), microSD (32 GB+) işletim
+  **1 TB USB 3 harici SSD** (kendi güç kablosu olmayan; kullanıcı kararı 2026-12-15), microSD (32 GB+) işletim
   sistemi için. RTC pili isteğe bağlı. İsteğe bağlı USB Wi-Fi çubuğu: hotspot
   yayındayken evdeki Wi-Fi'ye bağlanıp internete çıkmak için (bkz. §7.2).
 - Pi 5'te **donanım video kodlayıcı yok**: Jellyfin'in canlı video dönüştürmesi
@@ -223,3 +223,11 @@ aşıyor; Jellyfin diziler için sezon/bölüm düzenini ve afişleri hazır get
 - Test stratejisi: betikler ve sayfalar Pi dışında test edilir; hotspot, SSD ve
   gerçek oynatma performansı ancak gerçek Pi'de doğrulanır.
 - Depo/dizin yapısı, betik adları (Türkçe adlar tercih edilir).
+
+## 9. Sonradan eklenenler (kullanıcı kararları, 2026-12-15)
+
+- SSD 2 TB yerine **1 TB** (Hiksemi T100, USB 3). Bilgi/video arşivleri ~207 GB, kalan ~720 GB film/dizi/rehber.
+- **Video rehberler:** içerik listesine Kiwix video arşivleri (Canadian/Urban/True Prepper, TED doğal afet/su/sağlık/gıda, Crash Course) ve düğüm/izci arşivleri eklendi.
+- **"Rehberler" kütüphanesi:** Jellyfin'de üçüncü raf (`/srv/kutu/rehberler`, Samba `[Rehberler]`); kullanıcı kendi eğitim videolarını (ilk yardım, düğüm, tamir) buraya koyar.
+- **Oyunlar:** ana sayfada "Oyunlar" bölümü; çevrimdışı Sudoku, Üçle Patlat (özgün eşleştirme oyunu), Hafıza Kartları, Adam Asmaca.
+- **İsim/logo/arayüz:** kullanıcı ayrı bir tasarım çalışması yapacak; gelen tasarım ana sayfa, oyunlar, Jellyfin girişi ve Wi-Fi adına uygulanacak ("Aile Kutusu" çalışma adı).
