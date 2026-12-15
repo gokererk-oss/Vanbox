@@ -16,7 +16,7 @@
 - Kullanıcıya görünen her metin (betik çıktıları, sorular, uyarılar, web sayfası) Türkçe.
 - Web sayfalarında dış kaynak (CDN, web fontu, harici betik) yok.
 - Yollar: içerik kökü `/srv/kutu` (`zim/`, `filmler/`, `diziler/`, `jellyfin/`); kurulum `/opt/aile-kutusu`; ayarlar `/etc/aile-kutusu/ayarlar.conf`; çalışma dosyaları `/run/aile-kutusu/`; kalıcı video durumu `/srv/kutu/.video-durum.json`.
-- Ağ: hotspot IP `10.42.0.1/24`, kısa ad `kutu.lan`, varsayılan SSID `AileKutusu`, ülke `TR`, bant `a` kanal `36` (alternatif `bg` kanal `6`), WPA2-PSK, şifre ≥ 8 karakter.
+- Ağ: hotspot IP `10.42.0.1/24`, kısa ad `kutu.lan`, varsayılan SSID `VanBox` (Task 11; önceden `AileKutusu`), ülke `TR`, bant `a` kanal `36` (alternatif `bg` kanal `6`), WPA2-PSK, şifre ≥ 8 karakter.
 - Servisler: kiwix-serve `127.0.0.1:8080` kök `/wiki`; Jellyfin `8096`, Base URL `/jellyfin`; nginx `:80` hepsinin önünde.
 - Doğrudan oynatma kuralı: video H.264 **ve** piksel biçimi `yuv420p`/`yuvj420p` **ve** yükseklik ≤ 1088 → dokunma. Aksi halde: `libx264 -preset veryfast -crf 21 -pix_fmt yuv420p -profile:v high`, yükseklik > 1080 ise `scale=-2:1080`, ses ve altyazı kopyalanır (`mov_text` → `srt`), çıktı `.mkv`.
 - Video işi: aynı anda tek dönüştürme, `Nice=15`, `IOSchedulingClass=idle`, `CPUQuota=300%`; düşük voltajda (`vcgencmd get_throttled` bit 0) duraklar.
