@@ -194,7 +194,100 @@ def test_metin_cikis_kodu(ayarlar, capsys, monkeypatch):
 
 def test_durum_sh_shellcheck():
     import shutil
+    import pytest
     if not shutil.which("shellcheck"):
-        return
+        pytest.skip("shellcheck kurulu değil")
     yol = os.path.join(KOK_DIZIN, "durum.sh")
     assert subprocess.run(["shellcheck", "-S", "warning", yol]).returncode == 0
+
+
+def _betik(dizin, ad, govde):
+    dizin.mkdir(exist_ok=True)
+    p = dizin / ad
+    p.write_text("#!/bin/sh\n" + govde + "\n")
+    p.chmod(0o755)
+
+
+def _sahte_sysfs(tmp_path, disk="sda", bolum="sda1", hiz="5000"):
+    aygit = tmp_path / "sys/devices/usb2/2-1/host0/block" / disk
+    aygit.mkdir(parents=True)
+    (tmp_path / "sys/devices/usb2/2-1/speed").write_text(hiz + "\n")
+    (aygit / bolum).mkdir()
+    (aygit / bolum / "partition").write_text("1\n")
+    sinif = tmp_path / "sys/class/block"
+    sinif.mkdir(parents=True)
+    (sinif / disk).symlink_to(aygit)
+    (sinif / bolum).symlink_to(aygit / bolum)
+    return tmp_path / "sys"
+
+
+def test_ana_disk_ve_usb_hizi_baglantisi(ayarlar, tmp_path, monkeypatch):
+    sys_kok = _sahte_sysfs(tmp_path, hiz="480")
+    b = tmp_path / "bin"
+    _betik(b, "findmnt", 'echo /dev/sda1')
+    monkeypatch.setenv("PATH", str(b))
+    assert durum._ana_disk(ayarlar, sys_kok) == "sda"
+    assert durum.topla(ayarlar, sys_kok=sys_kok)["ssd_usb_mbps"] == 480
+    _betik(b, "findmnt", 'echo tmpfs')
+    assert durum._ana_disk(ayarlar, sys_kok) is None
+    _betik(b, "findmnt", 'echo /dev/sdz9')
+    assert durum._ana_disk(ayarlar, sys_kok) is None
+
+
+def test_ana_disk_nvme_bolumu(ayarlar, tmp_path, monkeypatch):
+    sys_kok = _sahte_sysfs(tmp_path, "nvme0n1", "nvme0n1p1")
+    b = tmp_path / "bin"
+    _betik(b, "findmnt", 'echo /dev/nvme0n1p1')
+    monkeypatch.setenv("PATH", str(b))
+    assert durum._ana_disk(ayarlar, sys_kok) == "nvme0n1"
+
+
+def _smart(tmp_path, monkeypatch, cikti):
+    b = tmp_path / "sbin"
+    _betik(b, "smartctl", f"echo '{cikti}'\nexit 4")
+    monkeypatch.setenv("PATH", str(b))
+
+
+def test_yipranma_nvme(tmp_path, monkeypatch):
+    _smart(tmp_path, monkeypatch,
+           '{"nvme_smart_health_information_log":{"percentage_used":17}}')
+    assert durum._yipranma("nvme0n1") == 17
+
+
+def test_yipranma_ata(tmp_path, monkeypatch):
+    _smart(tmp_path, monkeypatch,
+           '{"ata_smart_attributes":{"table":[{"id":9,"value":99},'
+           '{"id":231,"value":88}]}}')
+    assert durum._yipranma("sda") == 12
+
+
+def test_yipranma_bozuk_json_ve_bos(tmp_path, monkeypatch):
+    _smart(tmp_path, monkeypatch, "bu json degil")
+    assert durum._yipranma("sda") is None
+    _smart(tmp_path, monkeypatch, "{}")
+    assert durum._yipranma("sda") is None
+
+
+def test_temizle_tek_basina_vekil():
+    assert durum._temizle(["a\ud800b", {"k\ud800": "\udce9"}]) == [
+        "a?b", {"k?": "\ufffd"}]
+
+
+def test_servis_bos_cikti_bilinmiyor(tmp_path, monkeypatch):
+    b = tmp_path / "bin"
+    _betik(b, "systemctl", "exit 1")
+    monkeypatch.setenv("PATH", str(b))
+    assert durum._servis("nginx") is None
+
+
+def test_disk_yuzdesi_df_gibi(ayarlar, monkeypatch):
+    class K:
+        f_frsize = 4096
+        f_blocks = 1000
+        f_bfree = 100   # root'a ayrılmış blok dahil boş
+        f_bavail = 50
+    monkeypatch.setattr(durum.os, "statvfs", lambda y: K)
+    d = durum._disk_bilgisi(ayarlar)
+    assert d["toplam"] == 1000 * 4096
+    assert d["bos"] == 50 * 4096
+    assert d["yuzde_dolu"] == round(100 * 900 / 950)

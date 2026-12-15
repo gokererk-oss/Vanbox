@@ -129,11 +129,15 @@ def _disk_bilgisi(a: Ayarlar) -> dict:
     if not disk_bagli_mi(a):
         return bos
     try:
-        k = shutil.disk_usage(a.kok)
+        k = os.statvfs(a.kok)
     except OSError:
         return bos
-    yuzde = round(100 * (k.total - k.free) / k.total) if k.total else None
-    return {"bagli": True, "toplam": k.total, "bos": k.free,
+    toplam = k.f_blocks * k.f_frsize
+    bos_alan = k.f_bavail * k.f_frsize
+    kullanilan = (k.f_blocks - k.f_bfree) * k.f_frsize
+    payda = kullanilan + bos_alan
+    yuzde = round(100 * kullanilan / payda) if payda else None
+    return {"bagli": True, "toplam": toplam, "bos": bos_alan,
             "yuzde_dolu": yuzde}
 
 
@@ -198,7 +202,7 @@ def _yipranma(ana: str) -> int | None:
 
 def _servis(ad: str) -> bool | None:
     cikti = _komut(["systemctl", "is-active", ad])
-    if cikti is None:
+    if cikti is None or not cikti.strip():
         return None
     return cikti.strip() == "active"
 
@@ -235,7 +239,11 @@ def topla(a: Ayarlar, sys_kok: Path = Path("/sys")) -> dict:
 def _temizle(x):
     """Bozuk (surrogateescape) metinleri tarayıcının okuyabileceği UTF-8'e çevirir."""
     if isinstance(x, str):
-        return x.encode("utf-8", "surrogateescape").decode("utf-8", "replace")
+        try:
+            ham = x.encode("utf-8", "surrogateescape")
+        except UnicodeEncodeError:
+            ham = x.encode("utf-8", "replace")
+        return ham.decode("utf-8", "replace")
     if isinstance(x, list):
         return [_temizle(i) for i in x]
     if isinstance(x, dict):
