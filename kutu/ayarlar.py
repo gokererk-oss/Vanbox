@@ -1,4 +1,4 @@
-"""Aile Kutusu ayarları: /etc/aile-kutusu/ayarlar.conf okuyucusu."""
+"""VanBox ayarları: /etc/aile-kutusu/ayarlar.conf okuyucusu."""
 from __future__ import annotations
 
 import os
@@ -13,7 +13,7 @@ VARSAYILAN_YOL = Path("/etc/aile-kutusu/ayarlar.conf")
 class Ayarlar:
     kok: Path = Path("/srv/kutu")
     calisma: Path = Path("/run/aile-kutusu")
-    wifi_adi: str = "AileKutusu"
+    wifi_adi: str = "VanBox"
     wifi_bant: str = "a"
     jellyfin_url: str = "http://127.0.0.1:8096/jellyfin"
     jellyfin_anahtar: Path = Path("/etc/aile-kutusu/jellyfin.key")

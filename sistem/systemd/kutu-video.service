@@ -1,5 +1,5 @@
 [Unit]
-Description=Aile Kutusu video hazirlayici
+Description=VanBox video hazirlayici
 RequiresMountsFor=/srv/kutu
 
 [Service]

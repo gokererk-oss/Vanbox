@@ -4,54 +4,165 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Aile Kutusu</title>
+<meta name="theme-color" content="#074753">
+<title>VanBox</title>
+<script>try{var t=localStorage.getItem('vanbox:tema');if(t==='acik'||t==='koyu')document.documentElement.setAttribute('data-tema',t)}catch(e){}</script>
+<link rel="icon" href="/marka/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/marka/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/marka/favicon-48.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="/marka/app-icon-180.png" sizes="180x180">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/tokens.css">
 <link rel="stylesheet" href="/stil.css">
 </head>
 <body>
+<!-- Simgeler: tasarim/VanBox_Kit/icons (currentColor) -->
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-alert" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 9v5m0 3h.01"/></g></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v12h14V9m-9 5h4"/></g></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18H6a3 3 0 0 1 0-6h13M5 3a3 3 0 0 0-2 3v12M8 7h7m-7 4h5"/></g></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></g></symbol>
+  <symbol id="i-disk" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></g></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="12" rx="2"/><path d="m3 9-1-4 17-3 1 4L3 9Zm4-5 3 4m4-5 3 4"/><path d="m10 12 5 3-5 3z" fill="currentColor" stroke="none"/></g></symbol>
+  <symbol id="i-first-aid" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V4h8v3m-4 3v8m-4-4h8"/></g></symbol>
+  <symbol id="i-fix" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6a5 5 0 0 0-6 6L3 17a2.8 2.8 0 0 0 4 4l5-5a5 5 0 0 0 6-6l-3 3-4-4 3-3Z"/><path d="m17 3 4 4m-2-2-4 4"/></g></symbol>
+  <symbol id="i-games" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 6h10c3 0 4 4 5 10 .5 3-2 5-4 2l-3-3H9l-3 3c-2 3-4 1-4-2C3 10 4 6 7 6Z"/><path d="M7 9v5m-2-2h4m7-2h.01m3 3h.01"/></g></symbol>
+  <symbol id="i-guides" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5C9 2 5 3 2 4v15c4-1 7-1 10 2 3-3 6-3 10-2V4c-3-1-7-2-10 1v16"/><path d="m15 9 4 2.5-4 2.5Z" fill="currentColor" stroke="none"/></g></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></g></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m10 7 3-3a5 5 0 0 1 7 7l-3 3m-3 3-3 3a5 5 0 0 1-7-7l3-3m1 6 8-8"/></g></symbol>
+  <symbol id="i-match" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 5 6H7l5-6Z" fill="currentColor" stroke="none"/><circle cx="6" cy="16" r="4"/><rect x="14" y="12" width="8" height="8" rx="2"/></g></symbol>
+  <symbol id="i-memory" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="4" width="13" height="17" rx="2" transform="rotate(8 14 12)"/><path d="M6 5 2 6l2 15 4-1m5-11h4m-2-2v4"/></g></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/></g></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 9A8 8 0 0 0 6 6L3 9m0-5v5h5m-4 6a8 8 0 0 0 14 3l3-3m0 5v-5h-5"/></g></symbol>
+  <symbol id="i-status" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M5 12h3l2-4 3 8 2-4h4"/></g></symbol>
+  <symbol id="i-sudoku" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18m6-18v18M3 9h18M3 15h18"/></g></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></g></symbol>
+  <symbol id="i-temp" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14V5a3 3 0 0 1 6 0v9a5 5 0 1 1-6 0Z"/><path d="M12 9v9"/></g></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0m-11 4a6 6 0 0 1 8 0m-4 4h.01"/></g></symbol>
+  <symbol id="i-word" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m5 15 3-7 3 7m-5-2h4m4 2h4m-2-7h.01"/></g></symbol>
+</svg>
 <header class="ust">
-  <h1>Aile Kutusu</h1>
-  <p>Film, dizi ve bilgi — internet olmadan.</p>
+  <h1 class="marka">
+    <img class="logo logo-acik" src="/marka/logo-horizontal.svg" alt="VanBox" width="210" height="64">
+    <img class="logo logo-koyu" src="/marka/logo-white.svg" alt="VanBox" width="210" height="64">
+  </h1>
+  <div class="ust-sag">
+    <span class="yerel"><svg class="ikon" aria-hidden="true"><use href="#i-wifi"/></svg>Yerel ağ</span>
+    <button id="tema-dugmesi" class="tema-dugmesi" type="button" aria-label="Koyu tema" title="Koyu tema">
+      <svg class="ikon ay" aria-hidden="true"><use href="#i-moon"/></svg>
+      <svg class="ikon gunes" aria-hidden="true"><use href="#i-sun"/></svg>
+    </button>
+  </div>
+  <p class="slogan">Yolculukta bilgi ve eğlence hep yanında.</p>
 </header>
 
 <main>
-  <div id="uyarilar" class="uyari" role="alert" hidden></div>
+  <div id="uyarilar" class="uyari" role="alert" hidden>
+    <svg class="ikon" aria-hidden="true"><use href="#i-alert"/></svg>
+    <div id="uyari-listesi"></div>
+  </div>
 
-  <section aria-labelledby="b-film">
-    <h2 id="b-film">Filmler ve Diziler</h2>
-    <a id="film-dugmesi" class="buyuk-dugme" href="/jellyfin/">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-      <span>Filmleri aç</span>
+  <div class="kahramanlar">
+    <a id="film-dugmesi" class="kahraman ana" href="/jellyfin/">
+      <span class="kahraman-ikon"><svg class="ikon" aria-hidden="true"><use href="#i-film"/></svg></span>
+      <span class="kahraman-metin"><strong>Filmler ve Diziler</strong><small>Arşivi aç</small></span>
+      <svg class="ikon ok" aria-hidden="true"><use href="#i-chevron"/></svg>
     </a>
-  </section>
+    <a id="rehber-dugmesi" class="kahraman" href="/jellyfin/">
+      <span class="kahraman-ikon"><svg class="ikon" aria-hidden="true"><use href="#i-guides"/></svg></span>
+      <span class="kahraman-metin"><strong>Rehberler</strong><small>Eğitim videoları</small></span>
+      <svg class="ikon ok" aria-hidden="true"><use href="#i-chevron"/></svg>
+    </a>
+  </div>
 
   <section aria-labelledby="b-bilgi">
-    <h2 id="b-bilgi">Bilgi</h2>
-    <div id="kitaplar" class="kartlar"></div>
-    <a class="baglanti" href="/wiki/">Tüm arşivler</a>
+    <h2 id="b-bilgi"><svg class="ikon" aria-hidden="true"><use href="#i-info"/></svg>Bilgi</h2>
+    <div id="kitaplar" class="karolar">
+      <a class="karo" data-kart="vikipedi" hidden>
+        <svg class="ikon" aria-hidden="true"><use href="#i-book"/></svg>
+        <span class="karo-metin">Vikipedi – Türkçe<small hidden></small></span>
+        <svg class="ikon ok" aria-hidden="true"><use href="#i-chevron"/></svg>
+      </a>
+      <a class="karo" data-kart="ifixit" hidden>
+        <svg class="ikon" aria-hidden="true"><use href="#i-fix"/></svg>
+        <span class="karo-metin">iFixit – Türkçe<small hidden></small></span>
+        <svg class="ikon ok" aria-hidden="true"><use href="#i-chevron"/></svg>
+      </a>
+      <a class="karo" data-kart="afet" hidden>
+        <svg class="ikon" aria-hidden="true"><use href="#i-alert"/></svg>
+        <span class="karo-metin">Afet Rehberi<small hidden></small></span>
+        <svg class="ikon ok" aria-hidden="true"><use href="#i-chevron"/></svg>
+      </a>
+      <a class="karo" data-kart="ilk-yardim" hidden>
+        <svg class="ikon" aria-hidden="true"><use href="#i-first-aid"/></svg>
+        <span class="karo-metin">İlk Yardım<small hidden></small></span>
+        <svg class="ikon ok" aria-hidden="true"><use href="#i-chevron"/></svg>
+      </a>
+      <a id="tum-arsivler" class="karo genis" href="/wiki/">
+        <svg class="ikon" aria-hidden="true"><use href="#i-archive"/></svg>
+        <span class="karo-metin">Tüm arşivler</span>
+        <svg class="ikon ok" aria-hidden="true"><use href="#i-chevron"/></svg>
+      </a>
+    </div>
   </section>
 
   <section aria-labelledby="b-oyun">
-    <h2 id="b-oyun">Oyunlar</h2>
-    <a id="oyun-dugmesi" class="kart" href="/oyunlar/">
-      <strong>Oyunları aç</strong>
-      <span>Sudoku, Üçle Patlat, Hafıza Kartları, Adam Asmaca</span>
-    </a>
+    <h2 id="b-oyun"><svg class="ikon" aria-hidden="true"><use href="#i-games"/></svg>Oyunlar</h2>
+    <div id="oyunlar" class="karolar oyun-karolari">
+      <a class="karo" href="/oyunlar/sudoku.html">
+        <svg class="ikon" aria-hidden="true"><use href="#i-sudoku"/></svg>
+        <span class="karo-metin">Sudoku</span>
+        <svg class="ikon ok" aria-hidden="true"><use href="#i-chevron"/></svg>
+      </a>
+      <a class="karo" href="/oyunlar/uclu.html">
+        <svg class="ikon" aria-hidden="true"><use href="#i-match"/></svg>
+        <span class="karo-metin">Üçle Patlat</span>
+        <svg class="ikon ok" aria-hidden="true"><use href="#i-chevron"/></svg>
+      </a>
+      <a class="karo" href="/oyunlar/hafiza.html">
+        <svg class="ikon" aria-hidden="true"><use href="#i-memory"/></svg>
+        <span class="karo-metin">Hafıza Kartları</span>
+        <svg class="ikon ok" aria-hidden="true"><use href="#i-chevron"/></svg>
+      </a>
+      <a class="karo" href="/oyunlar/adam-asmaca.html">
+        <svg class="ikon" aria-hidden="true"><use href="#i-word"/></svg>
+        <span class="karo-metin">Adam Asmaca</span>
+        <svg class="ikon ok" aria-hidden="true"><use href="#i-chevron"/></svg>
+      </a>
+    </div>
   </section>
 
   <section aria-labelledby="b-durum">
-    <h2 id="b-durum">Kutu Durumu</h2>
+    <h2 id="b-durum"><svg class="ikon" aria-hidden="true"><use href="#i-status"/></svg>Kutu Durumu</h2>
     <div id="durum-kutusu" class="durum">
-      <ul id="durum-satirlari"></ul>
-      <p id="durum-guncelleme" class="kucuk" hidden></p>
-      <p id="durum-hata" class="kucuk" hidden>Durum bilgisi alınamadı.</p>
+      <div id="durum-degerler" class="durum-degerler" hidden>
+        <div id="durum-disk" class="deger">
+          <svg class="ikon" aria-hidden="true"><use href="#i-disk"/></svg>
+          <div><strong></strong><small>Depolama</small></div>
+        </div>
+        <div id="durum-sicaklik" class="deger">
+          <svg class="ikon" aria-hidden="true"><use href="#i-temp"/></svg>
+          <div><strong></strong><small>Sıcaklık</small></div>
+        </div>
+        <div id="durum-video" class="deger">
+          <svg class="ikon" aria-hidden="true"><use href="#i-film"/></svg>
+          <div><strong></strong><small class="ek">Videolar</small><small class="voltaj" hidden>Video hazırlama bekliyor (düşük voltaj)</small></div>
+        </div>
+        <div id="durum-guncelleme" class="deger">
+          <svg class="ikon" aria-hidden="true"><use href="#i-refresh"/></svg>
+          <div><strong></strong><small>Güncellendi</small></div>
+        </div>
+      </div>
+      <p id="durum-hata" class="durum-hata" hidden>Durum bilgisi alınamadı.</p>
     </div>
   </section>
 </main>
 
-<footer>
-  <p>Wi-Fi: <strong id="wifi-adi">AileKutusu</strong></p>
-  <p>http://kutu.lan · http://10.42.0.1</p>
+<footer class="alt">
+  <span><svg class="ikon" aria-hidden="true"><use href="#i-wifi"/></svg>Wi-Fi: <b id="wifi-adi">VanBox</b></span>
+  <span><svg class="ikon" aria-hidden="true"><use href="#i-link"/></svg>Adres: <a href="http://kutu.lan">http://kutu.lan</a></span>
 </footer>
+<script src="/tema.js"></script>
 <script src="/ana.js"></script>
 </body>
 </html>

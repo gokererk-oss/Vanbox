@@ -154,6 +154,28 @@ def test_base_url_degisince_true(sahte):
     assert jellyfin.base_url_ayarla(ist) is False
 
 
+def test_marka_ayarla_bir_kez(sahte):
+    sahte.marka["SplashscreenEnabled"] = True
+    ist = jellyfin.Istemci(sahte.url, "t")
+    assert jellyfin.marka_ayarla(ist) is True
+    m = sahte.marka
+    assert m["LoginDisclaimer"] == "VanBox — Yolculukta bilgi ve eğlence hep yanında."
+    assert "/marka/logo-horizontal.svg" in m["CustomCss"]
+    assert "#236C6A" in m["CustomCss"]          # VanBox ana rengi
+    assert "<" not in m["CustomCss"]            # yalnız CSS
+    assert m["SplashscreenEnabled"] is True     # diğer alanlar korunur
+    n = len(sahte.istekler)
+    assert jellyfin.marka_ayarla(ist) is False
+    assert _yollar(sahte)[n:] == [("GET", "/System/Configuration/branding")]
+
+
+def test_marka_ayarla_eski_yaziyi_duzeltir(sahte):
+    sahte.marka["LoginDisclaimer"] = "Aile Kutusu"
+    ist = jellyfin.Istemci(sahte.url, "t")
+    assert jellyfin.marka_ayarla(ist) is True
+    assert sahte.marka["LoginDisclaimer"].startswith("VanBox")
+
+
 def _ayar(tmp_path, url, anahtar_icerik=None):
     anahtar = tmp_path / "jf.key"
     if anahtar_icerik is not None:
@@ -208,6 +230,7 @@ def test_kur_uctan_uca(sahte, kur_ortami, capsys):
     assert gorunur["Ali"] is False and gorunur["Ayşe"] is False
     assert gorunur["Misafir"] is False
     assert sorted(f["Name"] for f in sahte.klasorler) == ["Diziler", "Filmler", "Rehberler"]
+    assert sahte.marka["LoginDisclaimer"].startswith("VanBox — ")
     assert "Jellyfin" in capsys.readouterr().out
     assert jellyfin.main(["kur", "--url", sahte.url, "--yonetici", "baba"],
                          bekleme=5) == 0
@@ -227,7 +250,9 @@ def test_kur_ikinci_calistirma_base_url_yonlendirmesi(kur_ortami):
         assert len(s.klasorler) == 3
         assert len(s.anahtarlar) == 1
         assert not [i for i in yeni if i["yontem"] == "POST"
-                    and i["yol"].endswith(("/Users/New", "/VirtualFolders", "/Auth/Keys"))]
+                    and i["yol"].endswith(("/Users/New", "/VirtualFolders", "/Auth/Keys",
+                                           "/Configuration/branding"))]
+        assert s.marka["LoginDisclaimer"].startswith("VanBox")
     finally:
         s.kapat()
 

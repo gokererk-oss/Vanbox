@@ -1,7 +1,9 @@
-# Aile Kutusu
+# VanBox
 
-Aile Kutusu, bir Raspberry Pi 5'i internetsiz de çalışan bir "bilgi ve video kutusuna" çevirir.
-Kutu kendi Wi-Fi ağını yayınlar. Ağa bağlanan telefon, tablet ve bilgisayarlar:
+*Yolculukta bilgi ve eğlence hep yanında.*
+
+VanBox, bir Raspberry Pi 5'i karavanda ve kampta internetsiz çalışan bir "bilgi ve video kutusuna"
+çevirir. Kutu kendi Wi-Fi ağını yayınlar. Ağa bağlanan telefon, tablet ve bilgisayarlar:
 
 - Vikipedi ve benzeri bilgi arşivlerini (Kiwix) okur,
 - Filmleri, dizileri ve eğitim videolarını (Jellyfin) izler,
@@ -10,7 +12,9 @@ Kutu kendi Wi-Fi ağını yayınlar. Ağa bağlanan telefon, tablet ve bilgisaya
 Bu belge kutuyu **kuracak kişi** içindir. Aile üyeleri için `docs/kullanim.md` dosyasına bakın.
 Tasarım kararları: `docs/2026-12-15-aile-kutusu-tasarim.md`.
 
-> "Aile Kutusu" şimdilik çalışma adıdır; ürün adı ve logo sonra değişecek.
+Görsel kimlik (logo, renkler, simgeler, oyun taşları) `tasarim/VanBox_Kit/` klasöründeki tasarım
+kitinden gelir; sayfaların kullandığı dosyalar `www/` altına kopyalanmıştır. Depo ve kurulum
+klasörlerinin iç adları (`aile-kutusu`, `/opt/aile-kutusu`, `/srv/kutu`) değişmedi.
 
 ## Alışveriş listesi
 
@@ -37,14 +41,15 @@ Tasarım kararları: `docs/2026-12-15-aile-kutusu-tasarim.md`.
      ```
   2. Depo klasöründeki `config/icerik.conf` içinde `wikipedia_en_all_maxi` satırının başına `#` koyun,
      `# wikipedia  wikipedia_en_all_nopic` satırındaki `#` işaretini kaldırın.
-  3. `tmux` içinde düzenlediğiniz listeyle indirin (saatler sürebilir):
+  3. `tmux` içinde depo klasöründen indirin (saatler sürebilir):
 
      ```
-     sudo ./icerik-indir.sh config/icerik.conf
+     sudo ./icerik-indir.sh
      ```
 
-     Kutu kendi kopyasını (`/opt/aile-kutusu/config/icerik.conf`) kullanır; düzenlenmiş liste ancak
-     bir sonraki `sudo ./kur.sh` ile oraya kopyalanır. O zamana kadar arşivleri hep bu komutla güncelleyin.
+     Betik, yanındaki (depodaki) `config/icerik.conf` listesini kendiliğinden kullanır; bu yüzden
+     düzenlediğiniz liste hemen geçerlidir. Depo klasörü yoksa kutunun kendi kopyası
+     (`/opt/aile-kutusu/config/icerik.conf`) kullanılır; o kopya bir sonraki `sudo ./kur.sh` ile güncellenir.
 
 ## Kurulum
 
@@ -82,7 +87,7 @@ kullanmayın: kurulum Wi-Fi'yi yeniden yapılandırır ve bağlantınız kopar.
    ```
 
    Bağlantı koparsa yeniden SSH ile bağlanıp `tmux attach` yazın. Kurulum şunları sorar:
-   Wi-Fi adı (varsayılan `AileKutusu`), Wi-Fi bandı (5 GHz için `a`, eski cihazlar için `bg`),
+   Wi-Fi adı (varsayılan `VanBox`), Wi-Fi bandı (5 GHz için `a`, eski cihazlar için `bg`),
    Wi-Fi şifresi (en az 8 karakter, Türkçe harf kullanmayın), Ağ klasörleri (Samba) şifresi
    (kullanıcı adı `kutu`), Jellyfin yönetici adı ve şifresi, aile üyelerinin adları
    (ör. `Ayşe, Ali`; `Misafir` profili kendiliğinden eklenir). USB Wi-Fi takılıysa ev Wi-Fi'si de sorulur.
@@ -113,7 +118,7 @@ Her adım tekrar çalıştırılabilir. Gerçek Pi üzerinde neyi nasıl doğrul
 
 - Ana sayfa: `http://kutu.lan` (olmazsa `http://10.42.0.1`)
 - Vikipedi: `http://kutu.lan/wiki/`
-- Filmler ve Diziler: `http://kutu.lan/jellyfin`
+- Filmler ve Diziler, Rehberler: `http://kutu.lan/jellyfin` (giriş ekranında VanBox logosu ve yazısı)
 - Ağ klasörleri: `\\kutu.lan` (Windows), `smb://kutu.lan` (Mac); paylaşımlar `Filmler`, `Diziler`, `Rehberler`; kullanıcı `kutu`
   (ev ağından kabloyla: `\\<pi-adı>.local` ya da Pi'nin ev ağı adresi; 7. adıma bakın)
 
@@ -156,7 +161,7 @@ Yeniden kurulumda boş bıraktığınız şifreler değişmez. Wi-Fi adı ve ban
 | SSD yıpranmış (%N). Yedeğini alıp değiştirmeyi düşünün. | SSD ömrünün sonuna yaklaşıyor. |
 
 Wi-Fi ağı görünmüyorsa telefon 5 GHz desteklemiyor olabilir. 2.4 GHz'e geçmek için (internet gerekmez;
-Ethernet ile SSH'tan yazın):
+Ethernet ile SSH'tan yazın; `AileKutusu`, Wi-Fi adınız ne olursa olsun bağlantının iç adıdır):
 
 ```
 sudo nmcli connection modify AileKutusu 802-11-wireless.band bg 802-11-wireless.channel 6 && sudo nmcli connection up AileKutusu

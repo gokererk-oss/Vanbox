@@ -475,7 +475,7 @@ def yeniden_dene(a: Ayarlar, simdi: Callable[[], float] = time.time) -> int:
 
 def main(argv: Sequence[str] | None = None) -> int:
     ayri = argparse.ArgumentParser(prog="kutu.video",
-                                   description="Aile Kutusu video hazırlayıcı")
+                                   description="VanBox video hazırlayıcı")
     alt = ayri.add_subparsers(dest="komut", required=True)
     alt.add_parser("tara",
                    help="Filmler, Diziler ve Rehberler klasörlerini tara")

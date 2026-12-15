@@ -15,6 +15,7 @@ class SahteJellyfin:
         self.klasorler: list[dict] = []
         self.anahtarlar: list[dict] = []
         self.ag = {"BaseUrl": "", "EnableHttps": False}
+        self.marka = {"LoginDisclaimer": "", "CustomCss": "", "SplashscreenEnabled": False}
         self.istekler: list[dict] = []
         self.yenilemeler = 0
         self._sayac = 0
@@ -136,6 +137,11 @@ class SahteJellyfin:
             if yontem == "GET":
                 return 200, dict(self.ag)
             self.ag = govde
+            return 204, None
+        if yol == "/System/Configuration/branding":
+            if yontem == "GET":
+                return 200, dict(self.marka)
+            self.marka = govde
             return 204, None
         if yol == "/Library/Refresh":
             self.yenilemeler += 1

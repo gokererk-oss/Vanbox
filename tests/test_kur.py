@@ -467,6 +467,23 @@ def test_kur_yeniden_calistirma_degerleri_korur(sahte):
         "include = /etc/samba/aile-kutusu.conf") == 1
 
 
+def test_kur_varsayilan_wifi_adi_vanbox(sahte):
+    """Wi-Fi adı boş bırakılırsa VanBox olur; nmcli bağlantı adı içeride AileKutusu kalır."""
+    kok = sahte.kok
+    _pi_hazirla(kok)
+    girdi = "\n".join(["", "a", "sifre1234", "sifre1234", "sambasifre", "sambasifre",
+                       "yonetici", "jfsifre", "jfsifre", ""]) + "\n"
+    s = sahte.calistir(KUR, girdi=girdi, SAHTE_MOUNTPOINT="0")
+    cikti = s.stdout + s.stderr
+    assert s.returncode == 0, cikti
+    assert "VanBox hazır." in s.stdout
+    assert "Aile Kutusu" not in cikti
+    a = yukle(kok / "etc" / "aile-kutusu" / "ayarlar.conf")
+    assert a.wifi_adi == "VanBox"
+    ekle = [x for x in sahte.cagrilar() if x.startswith("nmcli connection add")][0]
+    assert "con-name AileKutusu" in ekle and "ssid VanBox" in ekle
+
+
 @pytest.mark.parametrize("basarili", [True, False])
 def test_usb_wifi_eski_profil_yalniz_basarida_silinir(sahte, basarili):
     kok = sahte.kok
@@ -574,7 +591,8 @@ def test_betikler_shellcheck():
     import shutil
     if not shutil.which("shellcheck"):
         pytest.skip("shellcheck kurulu değil")
-    s = subprocess.run(["shellcheck", "-S", "warning", str(KUR), str(SSD)],
+    s = subprocess.run(["shellcheck", "-S", "warning", str(KUR), str(SSD),
+                        str(KOK / "icerik-indir.sh")],
                        capture_output=True, text=True)
     assert s.returncode == 0, s.stdout
 
@@ -588,3 +606,56 @@ def test_tirnaklama_shlex_uyumlu(sahte):
         s = subprocess.run(["bash", "-c", fonk + '\ntirnakla "$1"', "_", deger],
                            capture_output=True, text=True)
         assert shlex.split("X=" + s.stdout, comments=True) == ["X=" + deger]
+
+
+# --- icerik-indir.sh ----------------------------------------------------------
+
+SAHTE_PYTHON3 = """#!/bin/bash
+printf '%s\\n' "$*" > "$SAHTE_KAYIT"
+printf '%s\\n' "$PYTHONPATH" >> "$SAHTE_KAYIT"
+"""
+
+
+@pytest.fixture
+def indir(tmp_path):
+    """Depo kopyasında icerik-indir.sh; python3 sahte, argümanlarını kaydeder."""
+    depo = tmp_path / "depo"
+    depo.mkdir()
+    betik = depo / "icerik-indir.sh"
+    betik.write_text((KOK / "icerik-indir.sh").read_text())
+    bin_ = tmp_path / "bin"
+    bin_.mkdir()
+    (bin_ / "python3").write_text(SAHTE_PYTHON3)
+    (bin_ / "python3").chmod(0o755)
+    kayit = tmp_path / "kayit.txt"
+
+    def calistir(*args, cwd=tmp_path):
+        env = {"PATH": f"{bin_}:{os.environ['PATH']}", "SAHTE_KAYIT": str(kayit),
+               "KUR_TEST_EUID": "0", "LANG": "C.UTF-8"}
+        s = subprocess.run(["bash", str(betik), *args], capture_output=True, text=True,
+                           env=env, cwd=cwd, timeout=30)
+        assert s.returncode == 0, s.stdout + s.stderr
+        return kayit.read_text().splitlines()
+
+    calistir.depo = depo
+    return calistir
+
+
+def test_icerik_indir_yanindaki_listeyi_kullanir(indir):
+    (indir.depo / "config").mkdir()
+    (indir.depo / "config" / "icerik.conf").write_text("wikipedia wikipedia_tr_all_maxi\n")
+    arg, _ = indir()
+    assert arg == f"-m kutu.icerik {indir.depo}/config/icerik.conf"
+
+
+def test_icerik_indir_liste_yoksa_kurulu_liste(indir):
+    arg, yol = indir()
+    assert arg == "-m kutu.icerik"       # kutu.icerik varsayılanı: /opt/aile-kutusu/config/icerik.conf
+    assert yol == "/opt/aile-kutusu"
+
+
+def test_icerik_indir_verilen_liste_oncelikli(indir, tmp_path):
+    (indir.depo / "config").mkdir()
+    (indir.depo / "config" / "icerik.conf").write_text("")
+    arg, _ = indir("baska.conf")
+    assert arg == "-m kutu.icerik baska.conf"

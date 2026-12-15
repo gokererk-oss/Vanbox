@@ -1,4 +1,4 @@
-"""Aile Kutusu durum toplayıcı: kutunun sağlığını durum.json'a yazar."""
+"""VanBox durum toplayıcı: kutunun sağlığını durum.json'a yazar."""
 from __future__ import annotations
 
 import argparse
@@ -307,7 +307,7 @@ def metin(d: dict) -> str:
 
 def main(argv: Sequence[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="kutu.durum",
-                                description="Aile Kutusu durum toplayıcı")
+                                description="VanBox durum toplayıcı")
     alt = p.add_subparsers(dest="komut", required=True)
     alt.add_parser("yaz", help="durum.json dosyasını yazar")
     alt.add_parser("metin", help="Türkçe özet yazdırır")

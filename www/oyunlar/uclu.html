@@ -4,15 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Üçle Patlat · Aile Kutusu</title>
+<title>Üçle Patlat · VanBox</title>
+<meta name="theme-color" content="#074753">
+<script>try{var t=localStorage.getItem('vanbox:tema');if(t==='acik'||t==='koyu')document.documentElement.setAttribute('data-tema',t)}catch(e){}</script>
+<link rel="icon" href="/marka/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/marka/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/marka/app-icon-180.png" sizes="180x180">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/tokens.css">
 <link rel="stylesheet" href="/stil.css">
 <link rel="stylesheet" href="/oyunlar/ortak.css">
 <style>
-  .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
   #tahta {
     display: grid; grid-template-columns: repeat(8, 1fr);
     width: 100%; max-width: 480px; margin: 0 auto; padding: 0;
-    background: var(--hafif); border: 1px solid var(--cizgi); border-radius: 14px;
+    background: var(--hafif); border: 1px solid var(--border); border-radius: 14px;
     overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none;
   }
   .tas {
@@ -21,11 +27,19 @@
     display: flex; align-items: center; justify-content: center;
     -webkit-tap-highlight-color: transparent;
   }
-  .tas svg { width: 80%; height: 80%; pointer-events: none; }
-  .tas[aria-pressed="true"] { background: var(--secili); box-shadow: inset 0 0 0 3px var(--vurgu); }
-  .tas[aria-pressed="true"] svg { transform: scale(1.1); }
-  .tas.patliyor svg { animation: patla 220ms ease-in forwards; }
-  .tas.sallan svg { animation: sallan 300ms ease-in-out; }
+  .tas img {
+    display: block; width: 84%; height: 84%; pointer-events: none;
+    -webkit-user-drag: none; user-select: none;
+  }
+  .tas[aria-pressed="true"] { background: var(--secili); box-shadow: inset 0 0 0 3px var(--primary); }
+  .tas[aria-pressed="true"] img { transform: scale(1.1); }
+  .tas.patliyor img { animation: patla 220ms ease-in forwards; }
+  .tas.sallan img { animation: sallan 300ms ease-in-out; }
+  /* Tek renk taşlar açık zemin için çizildi; koyu temada ters çevrilir. */
+  :root[data-tema="koyu"] #tahta.tek-renk .tas img { filter: invert(1); }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-tema="acik"]) #tahta.tek-renk .tas img { filter: invert(1); }
+  }
   @keyframes patla {
     50% { transform: scale(1.25); opacity: 1; }
     100% { transform: scale(0.1); opacity: 0; }
@@ -36,45 +50,28 @@
   }
   #zincir {
     min-height: 1.5em; margin: 6px 0 0; text-align: center;
-    font-weight: 700; color: var(--vurgu);
+    font-weight: 700; color: var(--primary);
   }
 </style>
 </head>
 <body>
-<svg class="sprite" aria-hidden="true" focusable="false">
-  <symbol id="tas-0" viewBox="0 0 100 100">
-    <circle cx="50" cy="50" r="40" fill="#f57c00" stroke="#a84f00" stroke-width="5"/>
-    <ellipse cx="37" cy="34" rx="12" ry="7" fill="#fff" opacity=".4"/>
-  </symbol>
-  <symbol id="tas-1" viewBox="0 0 100 100">
-    <rect x="12" y="12" width="76" height="76" rx="12" fill="#1e88e5" stroke="#0d4f8f" stroke-width="5"/>
-    <ellipse cx="34" cy="30" rx="12" ry="6" fill="#fff" opacity=".4"/>
-  </symbol>
-  <symbol id="tas-2" viewBox="0 0 100 100">
-    <path d="M50 10 L91 86 L9 86 Z" fill="#43a047" stroke="#1f6a24" stroke-width="5" stroke-linejoin="round"/>
-    <ellipse cx="45" cy="44" rx="7" ry="10" fill="#fff" opacity=".35"/>
-  </symbol>
-  <symbol id="tas-3" viewBox="0 0 100 100">
-    <path d="M50 6 L90 50 L50 94 L10 50 Z" fill="#8e24aa" stroke="#55146a" stroke-width="5" stroke-linejoin="round"/>
-    <ellipse cx="40" cy="36" rx="9" ry="6" fill="#fff" opacity=".4"/>
-  </symbol>
-  <symbol id="tas-4" viewBox="0 0 100 100">
-    <path d="M50.0 8.0 L61.2 37.6 L92.8 39.1 L68.1 58.9 L76.5 89.4 L50.0 72.0 L23.5 89.4 L31.9 58.9 L7.2 39.1 L38.8 37.6 Z"
-          fill="#fdd835" stroke="#9a7b00" stroke-width="5" stroke-linejoin="round"/>
-  </symbol>
-  <symbol id="tas-5" viewBox="0 0 100 100">
-    <path d="M50 90 C22 68 8 52 8 32 C8 18 19 9 32 9 C40 9 46 13 50 20 C54 13 60 9 68 9 C81 9 92 18 92 32 C92 52 78 68 50 90 Z"
-          fill="#e53935" stroke="#931b18" stroke-width="5" stroke-linejoin="round"/>
-    <ellipse cx="30" cy="28" rx="9" ry="6" fill="#fff" opacity=".4"/>
-  </symbol>
-</svg>
-<nav class="gezinme" aria-label="Gezinme">
-  <a href="/">← Ana sayfa</a>
-  <a href="/oyunlar/">Oyunlar</a>
-</nav>
+<header class="oyun-ust">
+  <a class="oyun-marka" href="/">
+    <img class="logo logo-acik" src="/marka/logo-horizontal.svg" alt="VanBox" width="132" height="40">
+    <img class="logo logo-koyu" src="/marka/logo-white.svg" alt="VanBox" width="132" height="40">
+  </a>
+  <nav class="gezinme" aria-label="Gezinme">
+    <a href="/">← Ana sayfa</a>
+    <a href="/oyunlar/">Oyunlar</a>
+  </nav>
+  <button id="tema-dugmesi" class="tema-dugmesi" type="button" aria-label="Koyu tema" title="Koyu tema">
+    <svg class="ikon ay" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/></g></svg>
+    <svg class="ikon gunes" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></g></svg>
+  </button>
+</header>
 <main class="oyun-alani">
   <h1>Üçle Patlat</h1>
-  <p>Yan yana iki taşın yerini değiştir; aynı şekilden üç ya da daha fazlasını sıraya diz.</p>
+  <p>Yan yana iki taşın yerini değiştir; aynı kamp taşından üç ya da daha fazlasını sıraya diz.</p>
   <div class="skorlar">
     <div class="skor"><span>Puan</span><strong id="puan">0</strong></div>
     <div class="skor"><span>Kalan hamle</span><strong id="hamle">30</strong></div>
@@ -86,9 +83,11 @@
 
   <div id="mesaj" class="mesaj" role="status" hidden></div>
   <div class="alt-dugmeler">
+    <button id="tek-renk" class="dugme secim" type="button" aria-pressed="false">Tek renk</button>
     <button id="yeniden" class="dugme ana" type="button">Yeniden başla</button>
   </div>
 </main>
 <script type="module" src="/oyunlar/uclu.js"></script>
+<script src="/tema.js"></script>
 </body>
 </html>

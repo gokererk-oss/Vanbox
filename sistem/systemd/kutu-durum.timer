@@ -1,5 +1,5 @@
 [Unit]
-Description=Aile Kutusu durum guncelleme
+Description=VanBox durum guncelleme
 
 [Timer]
 OnBootSec=30s

@@ -32,20 +32,27 @@ Komutlar Pi'ye SSH ile (Ethernet üzerinden) bağlıyken yazılır.
 
 - [ ] **Ağ görünüyor**
   - Nasıl: Telefonun Wi-Fi listesini açın.
-  - İyi sonuç: Kurulumda verdiğiniz ağ adı (varsayılan `AileKutusu`) listede.
+  - İyi sonuç: Kurulumda verdiğiniz ağ adı (varsayılan `VanBox`) listede.
     Görünmüyorsa telefon 5 GHz desteklemiyor olabilir: `/etc/aile-kutusu/ayarlar.conf`
     içinde `WIFI_BANT='bg'` yapıp `sudo ./kur.sh`'yi yeniden çalıştırın.
 - [ ] **Telefon bağlanıyor**
   - Nasıl: Ağa kurulum şifresiyle bağlanın; telefonun Wi-Fi ayrıntılarında IP adresine bakın.
   - İyi sonuç: Bağlantı kuruluyor, telefon `10.42.0.x` adresi alıyor.
-    Pi'de `nmcli -f GENERAL.STATE connection show AileKutusu` → `activated`.
+    Pi'de `nmcli -f GENERAL.STATE connection show AileKutusu` → `activated`
+    (`AileKutusu` bağlantının iç adıdır; Wi-Fi adı ne olursa olsun aynıdır).
 
 ## 3. Ana sayfa
 
 - [ ] **`kutu.lan` açılıyor**
   - Nasıl: Wi-Fi'ye bağlı telefonda tarayıcıya `http://kutu.lan` yazın; sonra `http://10.42.0.1` deneyin.
-  - İyi sonuç: İkisi de Türkçe Aile Kutusu ana sayfasını açıyor; "Kutu durumu"
-    bölümünde boş alan ve sıcaklık görünüyor.
+  - İyi sonuç: İkisi de Türkçe VanBox ana sayfasını açıyor (üstte VanBox logosu);
+    "Kutu Durumu" bölümünde boş alan, sıcaklık ve güncellenme saati görünüyor ("bilinmiyor" yok).
+- [ ] **Telefona eklenince VanBox simgesi**
+  - Nasıl: Telefonda `http://kutu.lan` açıkken tarayıcı menüsünden "Ana ekrana ekle".
+  - İyi sonuç: Ana ekranda karavanlı VanBox simgesi ve "VanBox" adı çıkıyor; dokununca ana sayfa açılıyor.
+- [ ] **Koyu tema**
+  - Nasıl: Ana sayfada sağ üstteki ay düğmesine dokunun, sayfayı yenileyin; sonra bir oyunu açın.
+  - İyi sonuç: Sayfa koyu renge geçiyor, yenileyince ve oyunlarda da koyu kalıyor.
 
 ## 4. Vikipedi (Kiwix)
 
@@ -59,7 +66,9 @@ Komutlar Pi'ye SSH ile (Ethernet üzerinden) bağlıyken yazılır.
 - [ ] **Giriş ekranında profiller**
   - Nasıl: `http://kutu.lan/jellyfin` adresini açın.
   - İyi sonuç: Arayüz Türkçe; giriş ekranında aile üyelerinin adları ve `Misafir`
-    görünüyor; Misafir şifresiz giriyor. Yönetici şifreyle giriyor.
+    görünüyor; Misafir şifresiz giriyor. Yönetici şifreyle giriyor. Giriş ekranında
+    VanBox logosu ve "VanBox — Yolculukta bilgi ve eğlence hep yanında." yazısı var;
+    giriş düğmesi VanBox yeşili.
 - [ ] **Jellyfin verisi SSD'de (SD kartta değil)**
   - Nasıl:
     - `systemctl show jellyfin -p Environment -p EnvironmentFiles`

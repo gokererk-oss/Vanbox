@@ -1,5 +1,5 @@
 [Unit]
-Description=Aile Kutusu durum toplayici
+Description=VanBox durum toplayici
 
 [Service]
 Type=oneshot

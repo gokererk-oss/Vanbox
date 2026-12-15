@@ -1,5 +1,5 @@
 [Unit]
-Description=Aile Kutusu video taramasi
+Description=VanBox video taramasi
 
 [Timer]
 OnBootSec=2min

@@ -4,33 +4,40 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Sudoku · Aile Kutusu</title>
+<title>Sudoku · VanBox</title>
+<meta name="theme-color" content="#074753">
+<script>try{var t=localStorage.getItem('vanbox:tema');if(t==='acik'||t==='koyu')document.documentElement.setAttribute('data-tema',t)}catch(e){}</script>
+<link rel="icon" href="/marka/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/marka/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/marka/app-icon-180.png" sizes="180x180">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/tokens.css">
 <link rel="stylesheet" href="/stil.css">
 <link rel="stylesheet" href="/oyunlar/ortak.css">
 <style>
   #tahta {
     display: grid; grid-template-columns: repeat(9, 1fr);
     width: 100%; max-width: 450px; margin: 0 auto;
-    border: 3px solid var(--yazi); border-radius: 6px; overflow: hidden;
-    background: var(--kart); touch-action: manipulation;
+    border: 3px solid var(--text); border-radius: 6px; overflow: hidden;
+    background: var(--card); touch-action: manipulation;
   }
   .hucre {
     aspect-ratio: 1; min-width: 0; padding: 0; border: 0; border-radius: 0;
-    border-right: 1px solid var(--cizgi); border-bottom: 1px solid var(--cizgi);
-    background: var(--kart); color: var(--vurgu);
+    border-right: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    background: var(--card); color: var(--primary);
     font-size: 1.45rem; font-weight: 600; line-height: 1; cursor: pointer;
   }
   .hucre[data-c="8"] { border-right: 0; }
-  .hucre[data-c="2"], .hucre[data-c="5"] { border-right: 2px solid var(--yazi); }
-  .hucre[data-r="2"], .hucre[data-r="5"] { border-bottom: 2px solid var(--yazi); }
+  .hucre[data-c="2"], .hucre[data-c="5"] { border-right: 2px solid var(--text); }
+  .hucre[data-r="2"], .hucre[data-r="5"] { border-bottom: 2px solid var(--text); }
   .hucre[data-r="8"] { border-bottom: 0; }
-  .hucre.verilen { color: var(--yazi); font-weight: 700; }
+  .hucre.verilen { color: var(--text); font-weight: 700; }
   .hucre.vurgulu { background: var(--hafif); }
   .hucre.ayni { background: var(--secili); }
-  .hucre.secili { background: var(--secili); box-shadow: inset 0 0 0 3px var(--vurgu); }
-  .hucre.hata { color: var(--uyari-cizgi); background: var(--uyari-zemin); }
-  .hucre.secili.hata { box-shadow: inset 0 0 0 3px var(--uyari-cizgi); }
-  .hucre:focus-visible { outline: 3px solid var(--vurgu); outline-offset: -3px; }
+  .hucre.secili { background: var(--secili); box-shadow: inset 0 0 0 3px var(--primary); }
+  .hucre.hata { color: var(--danger); background: var(--danger-bg); }
+  .hucre.secili.hata { box-shadow: inset 0 0 0 3px var(--danger); }
+  .hucre:focus-visible { outline: 3px solid var(--primary); outline-offset: -3px; }
 
   #rakamlar {
     display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
@@ -41,10 +48,20 @@
 </style>
 </head>
 <body>
-<nav class="gezinme" aria-label="Gezinme">
-  <a href="/">← Ana sayfa</a>
-  <a href="/oyunlar/">Oyunlar</a>
-</nav>
+<header class="oyun-ust">
+  <a class="oyun-marka" href="/">
+    <img class="logo logo-acik" src="/marka/logo-horizontal.svg" alt="VanBox" width="132" height="40">
+    <img class="logo logo-koyu" src="/marka/logo-white.svg" alt="VanBox" width="132" height="40">
+  </a>
+  <nav class="gezinme" aria-label="Gezinme">
+    <a href="/">← Ana sayfa</a>
+    <a href="/oyunlar/">Oyunlar</a>
+  </nav>
+  <button id="tema-dugmesi" class="tema-dugmesi" type="button" aria-label="Koyu tema" title="Koyu tema">
+    <svg class="ikon ay" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/></g></svg>
+    <svg class="ikon gunes" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></g></svg>
+  </button>
+</header>
 <main class="oyun-alani">
   <h1>Sudoku</h1>
   <div class="secenekler" role="group" aria-label="Zorluk">
@@ -78,5 +95,6 @@
   </div>
 </main>
 <script type="module" src="/oyunlar/sudoku.js"></script>
+<script src="/tema.js"></script>
 </body>
 </html>

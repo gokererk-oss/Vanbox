@@ -5,6 +5,22 @@ from pathlib import Path
 DEPO = Path(__file__).resolve().parent.parent
 README = (DEPO / "README.md").read_text(encoding="utf-8")
 KULLANIM = (DEPO / "docs" / "kullanim.md").read_text(encoding="utf-8")
+KONTROL = (DEPO / "docs" / "pi-kontrol-listesi.md").read_text(encoding="utf-8")
+
+
+def test_urun_adi_vanbox():
+    for ad, metin in (("README.md", README), ("kullanim.md", KULLANIM),
+                      ("pi-kontrol-listesi.md", KONTROL)):
+        assert "Aile Kutusu" not in metin, f"{ad} eski ürün adını kullanıyor"
+    assert README.startswith("# VanBox")
+    assert KULLANIM.startswith("# VanBox")
+    assert "varsayılan `VanBox`" in README
+    assert "**VanBox**" in KULLANIM
+
+
+def test_readme_icerik_listesi_varsayilan():
+    # icerik-indir.sh depodaki config/icerik.conf'u kendiliğinden kullanır (R23).
+    assert "icerik-indir.sh config/icerik.conf" not in README
 
 
 def test_readme_komutlari_gercek():
@@ -35,11 +51,11 @@ def test_kullanim_dokunulacak_yazilar_sayfalarda_var():
     )
     # Kalın yazılar: ekrandaki gerçek yazılar sayfalarda geçmeli; geri kalanı
     # işletim sistemi menüleri, ağ paylaşımı adları ve kişi/profil adlarıdır.
-    ekran = {"Filmleri aç", "Oyunları aç", "Tüm arşivler", "Kutu Durumu",
-             "← Ana sayfa", "Bilgi", "Oyunlar", "Filmler ve Diziler"}
+    ekran = {"Filmler ve Diziler", "Rehberler", "Vikipedi – Türkçe", "Tüm arşivler",
+             "Kutu Durumu", "← Ana sayfa", "Bilgi", "Oyunlar", "Tek renk"}
     disaridan = {"Windows", "Mac", "Kayıtlı Kullanıcı", "Sunucuya Bağlan", "Git",
                  "Bağlan", "Tamam", "Enter", "Windows tuşu + E", "⌘ K", "Misafir",
-                 "Filmler", "Diziler", "Rehberler", "AileKutusu", "http://kutu.lan",
+                 "Filmler", "Diziler", "VanBox", "http://kutu.lan",
                  "http://10.42.0.1", "üç ağ klasörü", "Kutu yedek değildir.",
                  "Afişler için internet", "Yer sınırlıdır.", "Altyazı",
                  "Kullanıcı adı", "Şifre", "Sudoku", "Üçle Patlat",

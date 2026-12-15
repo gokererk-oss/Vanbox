@@ -4,59 +4,54 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Oyunlar · Aile Kutusu</title>
+<title>Oyunlar · VanBox</title>
+<meta name="theme-color" content="#074753">
+<script>try{var t=localStorage.getItem('vanbox:tema');if(t==='acik'||t==='koyu')document.documentElement.setAttribute('data-tema',t)}catch(e){}</script>
+<link rel="icon" href="/marka/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/marka/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/marka/app-icon-180.png" sizes="180x180">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/tokens.css">
 <link rel="stylesheet" href="/stil.css">
 <link rel="stylesheet" href="/oyunlar/ortak.css">
 </head>
 <body>
-<nav class="gezinme" aria-label="Gezinme">
-  <a href="/">← Ana sayfa</a>
-  <a href="/oyunlar/">Oyunlar</a>
-</nav>
+<header class="oyun-ust">
+  <a class="oyun-marka" href="/">
+    <img class="logo logo-acik" src="/marka/logo-horizontal.svg" alt="VanBox" width="132" height="40">
+    <img class="logo logo-koyu" src="/marka/logo-white.svg" alt="VanBox" width="132" height="40">
+  </a>
+  <nav class="gezinme" aria-label="Gezinme">
+    <a href="/">← Ana sayfa</a>
+    <a href="/oyunlar/">Oyunlar</a>
+  </nav>
+  <button id="tema-dugmesi" class="tema-dugmesi" type="button" aria-label="Koyu tema" title="Koyu tema">
+    <svg class="ikon ay" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/></g></svg>
+    <svg class="ikon gunes" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></g></svg>
+  </button>
+</header>
 <main class="oyun-alani">
   <h1>Oyunlar</h1>
   <p>İnternet gerekmez. Bir oyun seçin.</p>
   <div class="oyun-listesi">
     <a class="oyun-karti" href="sudoku.html">
-      <svg viewBox="0 0 56 56" aria-hidden="true">
-        <rect x="2" y="2" width="52" height="52" rx="10" fill="#0b5cad"/>
-        <path d="M19.3 6v44M36.7 6v44M6 19.3h44M6 36.7h44" stroke="#fff" stroke-width="2" opacity=".6"/>
-        <text x="28" y="34" font-size="15" font-weight="700" text-anchor="middle" fill="#fff" font-family="system-ui, sans-serif">5</text>
-        <text x="11.5" y="16.5" font-size="11" font-weight="700" text-anchor="middle" fill="#fff" font-family="system-ui, sans-serif">3</text>
-        <text x="44.5" y="49.5" font-size="11" font-weight="700" text-anchor="middle" fill="#fff" font-family="system-ui, sans-serif">9</text>
-      </svg>
+      <span class="oyun-ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18m6-18v18M3 9h18M3 15h18"/></g></svg></span>
       <div><strong>Sudoku</strong><span>Rakamları yerleştir. Kolay, orta, zor.</span></div>
     </a>
     <a class="oyun-karti" href="uclu.html">
-      <svg viewBox="0 0 56 56" aria-hidden="true">
-        <rect x="2" y="2" width="52" height="52" rx="10" fill="#7b3fa0"/>
-        <circle cx="15" cy="28" r="8" fill="#fb8c00"/>
-        <circle cx="28" cy="28" r="8" fill="#fb8c00"/>
-        <circle cx="41" cy="28" r="8" fill="#fb8c00"/>
-        <path d="M28 6l3 6.5 7 .7-5.3 4.7 1.6 6.9L28 21.3l-6.3 3.5 1.6-6.9L18 13.2l7-.7z" fill="#fdd835"/>
-        <rect x="21" y="38" width="14" height="13" rx="3" fill="#42a5f5"/>
-      </svg>
-      <div><strong>Üçle Patlat</strong><span>Aynı şekilden üçünü yan yana getir.</span></div>
+      <span class="oyun-ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 5 6H7l5-6Z" fill="currentColor" stroke="none"/><circle cx="6" cy="16" r="4"/><rect x="14" y="12" width="8" height="8" rx="2"/></g></svg></span>
+      <div><strong>Üçle Patlat</strong><span>Aynı kamp taşından üçünü yan yana getir.</span></div>
     </a>
     <a class="oyun-karti" href="hafiza.html">
-      <svg viewBox="0 0 56 56" aria-hidden="true">
-        <rect x="4" y="8" width="22" height="30" rx="5" fill="#2e7d32"/>
-        <text x="15" y="29" font-size="16" font-weight="700" text-anchor="middle" fill="#fff" font-family="system-ui, sans-serif">?</text>
-        <rect x="30" y="18" width="22" height="30" rx="5" fill="#fff" stroke="#2e7d32" stroke-width="2.5"/>
-        <path d="M41 27c-2.5-3.2-7-1.4-7 2 0 3.4 4 5.7 7 8.4 3-2.7 7-5 7-8.4 0-3.4-4.5-5.2-7-2z" fill="#e53935"/>
-      </svg>
+      <span class="oyun-ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="4" width="13" height="17" rx="2" transform="rotate(8 14 12)"/><path d="M6 5 2 6l2 15 4-1m5-11h4m-2-2v4"/></g></svg></span>
       <div><strong>Hafıza Kartları</strong><span>Eşleri bul, az hamlede bitir.</span></div>
     </a>
     <a class="oyun-karti" href="adam-asmaca.html">
-      <svg viewBox="0 0 56 56" aria-hidden="true">
-        <rect x="2" y="2" width="52" height="52" rx="10" fill="#c24e00"/>
-        <path d="M12 46h22M18 46V10h18v7" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-        <circle cx="36" cy="23" r="5" fill="none" stroke="#fff" stroke-width="3"/>
-        <path d="M36 28v9M36 31l-5 4M36 31l5 4" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
-      </svg>
+      <span class="oyun-ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m5 15 3-7 3 7m-5-2h4m4 2h4m-2-7h.01"/></g></svg></span>
       <div><strong>Adam Asmaca</strong><span>Harfleri tahmin et, kelimeyi bul.</span></div>
     </a>
   </div>
 </main>
+<script src="/tema.js"></script>
 </body>
 </html>

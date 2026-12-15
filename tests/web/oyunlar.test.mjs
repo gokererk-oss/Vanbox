@@ -6,12 +6,17 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { takasGecerliMi } from '../../www/oyunlar/uclu-mantik.js';
+import { TASLAR } from '../../www/oyunlar/uclu-taslar.js';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
 const burasi = path.dirname(fileURLToPath(import.meta.url));
 const www = path.join(burasi, '..', '..', 'www');
-const TIPLER = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript' };
+const TIPLER = {
+  '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon',
+  '.webmanifest': 'application/manifest+json',
+};
 
 // nginx gibi: klasör isteğinde index.html; /durum.json yok (404)
 const sunucu = http.createServer((q, s) => {
@@ -49,6 +54,8 @@ async function ac(yol, secenek = {}) {
   sayfa.on('console', m => { if (m.type() === 'error') sayfa.hatalar.push(m.text()); });
   sayfa.on('pageerror', e => sayfa.hatalar.push(String(e)));
   sayfa.on('request', r => sayfa.istekler.push(r.url()));
+  sayfa.yanitlar = [];
+  sayfa.on('response', r => sayfa.yanitlar.push([r.url(), r.status()]));
   await sayfa.goto(taban + yol);
   await sayfa.waitForLoadState('networkidle');
   sayfa.kapat = () => baglam.close();
@@ -61,7 +68,18 @@ for (const [ad, yol] of Object.entries(SAYFALAR)) {
     assert.deepEqual(s.hatalar, []);
     assert.ok(s.istekler.length > 0);
     for (const u of s.istekler) assert.equal(new URL(u).hostname, '127.0.0.1', u);
+    for (const [u, kod] of s.yanitlar) {
+      if (!u.endsWith('/durum.json')) assert.ok(kod < 400, `${u} → ${kod}`);
+    }
     assert.equal(await s.getAttribute('html', 'lang'), 'tr');
+    assert.match(await s.title(), /VanBox/);
+    assert.ok(await s.evaluate(() => [...document.styleSheets].some(x => x.href && x.href.endsWith('/tokens.css'))), 'tokens.css yok');
+    const logo = s.locator('header a[href="/"] img:visible');
+    assert.equal(await logo.count(), 1, 'VanBox logosu yok');
+    assert.equal(await logo.getAttribute('alt'), 'VanBox');
+    assert.ok(await logo.evaluate(i => i.complete && i.naturalWidth > 0), 'logo yüklenmedi');
+    assert.ok(await s.locator('#tema-dugmesi').isVisible(), 'tema düğmesi yok');
+    assert.ok(await s.locator('link[rel~="icon"]').count() > 0, 'favicon yok');
     assert.ok(await s.evaluate(() => document.documentElement.scrollWidth) <= 390, 'yatay kaydırma');
     assert.equal(await s.getByRole('link', { name: '← Ana sayfa' }).getAttribute('href'), '/');
     assert.equal(await s.getByRole('link', { name: 'Oyunlar', exact: true }).getAttribute('href'), '/oyunlar/');
@@ -84,15 +102,33 @@ test('oyunlar sayfasında dört oyun kartı', async () => {
   await s.kapat();
 });
 
-test('ana sayfada Oyunlar bölümü ve /oyunlar/ bağlantısı', async () => {
+test('ana sayfada Oyunlar bölümü dört oyuna bağlanır', async () => {
   const s = await ac('/');
   const basliklar = await s.locator('h2').allInnerTexts();
   const i = basliklar.indexOf('Oyunlar');
   assert.ok(i > basliklar.indexOf('Bilgi') && i < basliklar.indexOf('Kutu Durumu'), basliklar.join(','));
-  assert.equal(await s.locator('#oyun-dugmesi').getAttribute('href'), '/oyunlar/');
-  const k = await s.locator('#oyun-dugmesi').boundingBox();
-  assert.ok(k.height >= 44);
+  const hrefler = await s.locator('#oyunlar a').evaluateAll(l => l.map(a => a.getAttribute('href')));
+  assert.deepEqual(hrefler, ['/oyunlar/sudoku.html', '/oyunlar/uclu.html',
+                             '/oyunlar/hafiza.html', '/oyunlar/adam-asmaca.html']);
+  for (const a of await s.locator('#oyunlar a').all()) {
+    const k = await a.boundingBox();
+    assert.ok(k.height >= 44);
+  }
   await s.kapat();
+});
+
+test('oyun sayfaları ana sayfadaki tema seçimini kullanır', async () => {
+  for (const yol of Object.values(SAYFALAR)) {
+    const s = await ac(yol, { colorScheme: 'light' });
+    await s.evaluate(() => localStorage.setItem('vanbox:tema', 'koyu'));
+    await s.reload();
+    assert.equal(await s.getAttribute('html', 'data-tema'), 'koyu', yol);
+    assert.equal(await s.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(16, 20, 24)', yol);
+    await s.getByRole('button', { name: 'Açık tema' }).click();
+    assert.equal(await s.evaluate(() => localStorage.getItem('vanbox:tema')), 'acik', yol);
+    assert.equal(await s.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(247, 245, 241)', yol);
+    await s.kapat();
+  }
 });
 
 test('sudoku: yanlış rakam hata işareti alır, silince kalkar', async () => {
@@ -210,5 +246,89 @@ test('adam asmaca: basılan harf devre dışı kalır; i → İ', async () => {
   await s.keyboard.press('i');
   assert.ok(await s.locator('#klavye button[data-harf="İ"]').isDisabled());
   assert.ok(!(await s.locator('#klavye button[data-harf="I"]').isDisabled()));
+  await s.kapat();
+});
+
+const KIT_TASLARI = JSON.parse(fs.readFileSync(
+  path.join(burasi, '..', '..', 'tasarim', 'VanBox_Kit', 'game', 'tiles.json'), 'utf8'));
+
+test('üçle patlat: taş eşlemesi tasarım kitindeki tiles.json ile aynı', () => {
+  assert.equal(TASLAR.length, 6);
+  assert.deepEqual(TASLAR.map(t => [t.id, t.ad, t.svg, t.mono]),
+                   KIT_TASLARI.map(t => [t.id, t.label, t.svg, t.mono]));
+  for (const t of TASLAR) {
+    for (const f of [t.svg, t.mono]) {
+      const kopya = path.join(www, 'oyunlar', 'taslar', f);
+      assert.ok(fs.existsSync(kopya), f);
+      const kit = path.join(burasi, '..', '..', 'tasarim', 'VanBox_Kit', 'game', f);
+      assert.equal(fs.readFileSync(kopya, 'utf8'), fs.readFileSync(kit, 'utf8'), f);
+    }
+  }
+});
+
+async function tasGorselleri(s) {
+  return s.locator('#tahta .tas').evaluateAll(l => l.map(b => {
+    const img = b.querySelector('img');
+    return { tur: Number(b.dataset.tur), id: b.dataset.tas, src: img.getAttribute('src'),
+             yuklendi: img.complete && img.naturalWidth > 0, ad: b.getAttribute('aria-label') };
+  }));
+}
+
+function turBasinaTek(liste, alan) {
+  const harita = new Map();
+  for (const x of liste) {
+    if (!harita.has(x.tur)) harita.set(x.tur, x[alan]);
+    assert.equal(harita.get(x.tur), x[alan], `tür ${x.tur} için farklı ${alan}`);
+  }
+  return harita;
+}
+
+test('üçle patlat: altı farklı kamp taşı görseli', async () => {
+  const s = await ac('/oyunlar/uclu.html', { reducedMotion: 'reduce' });
+  await s.evaluate(() => localStorage.removeItem('oyun:uclu:tekRenk'));
+  await s.reload();
+  await s.waitForLoadState('networkidle');
+  const g = await tasGorselleri(s);
+  assert.equal(g.length, 64);
+  assert.ok(g.every(x => x.yuklendi), 'yüklenmeyen taş görseli var');
+  const srcler = turBasinaTek(g, 'src');
+  const idler = turBasinaTek(g, 'id');
+  for (const [tur, src] of srcler) {
+    assert.equal(src, '/oyunlar/taslar/' + TASLAR[tur].svg);
+    assert.equal(idler.get(tur), TASLAR[tur].id);
+  }
+  assert.equal(new Set(srcler.values()).size, srcler.size);
+  for (const x of g) assert.match(x.ad, new RegExp(`: ${TASLAR[x.tur].ad}$`));
+  // Küçük hücrede de okunur boyutta
+  const k = await s.locator('#tahta .tas img').first().boundingBox();
+  assert.ok(k.width >= 32 && k.height >= 32, `${k.width}×${k.height}`);
+  await s.kapat();
+});
+
+test('üçle patlat: "Tek renk" seçeneği mono taşlara geçer ve kalıcıdır', async () => {
+  const s = await ac('/oyunlar/uclu.html', { reducedMotion: 'reduce' });
+  await s.evaluate(() => localStorage.removeItem('oyun:uclu:tekRenk'));
+  await s.reload();
+  const once = await ucluTahta(s);
+  const dugme = s.getByRole('button', { name: 'Tek renk' });
+  assert.equal(await dugme.getAttribute('aria-pressed'), 'false');
+  await dugme.click();
+  assert.equal(await dugme.getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(await ucluTahta(s), once, 'tek renk tahtayı değiştirmemeli');
+  await s.waitForLoadState('networkidle');
+  let g = await tasGorselleri(s);
+  const srcler = turBasinaTek(g, 'src');
+  for (const [tur, src] of srcler) assert.equal(src, '/oyunlar/taslar/' + TASLAR[tur].mono);
+  assert.ok(g.every(x => x.yuklendi));
+  assert.equal(await s.evaluate(() => localStorage.getItem('oyun:uclu:tekRenk')), '1');
+  await s.reload();
+  await s.waitForLoadState('networkidle');
+  assert.equal(await s.getByRole('button', { name: 'Tek renk' }).getAttribute('aria-pressed'), 'true');
+  g = await tasGorselleri(s);
+  assert.ok(g.every(x => x.src.endsWith('-mono.svg')));
+  await s.getByRole('button', { name: 'Tek renk' }).click();
+  assert.equal(await s.evaluate(() => localStorage.getItem('oyun:uclu:tekRenk')), '0');
+  g = await tasGorselleri(s);
+  assert.ok(g.every(x => !x.src.endsWith('-mono.svg')));
   await s.kapat();
 });

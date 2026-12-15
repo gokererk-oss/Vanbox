@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Aile Kutusu SSD hazırlama: sudo ./ssd-hazirla.sh /dev/sda
+# VanBox SSD hazırlama: sudo ./ssd-hazirla.sh /dev/sda
 #
 # Verilen diski (tüm disk) GPT + tek ext4 bölüm (etiket KUTU) olarak biçimlendirir,
 # /etc/fstab'a UUID ile ekler ve /srv/kutu altına bağlar. Biçimlendirme yalnızca

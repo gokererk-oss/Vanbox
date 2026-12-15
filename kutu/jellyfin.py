@@ -1,4 +1,4 @@
-"""Aile Kutusu Jellyfin kurulum istemcisi (yalnızca standart kütüphane)."""
+"""VanBox Jellyfin kurulum istemcisi (yalnızca standart kütüphane)."""
 from __future__ import annotations
 
 import argparse
@@ -14,7 +14,19 @@ from typing import Any
 
 from kutu import ayarlar
 
-UYGULAMA = "AileKutusu"
+UYGULAMA = "AileKutusu"  # iç ad: API anahtarı bu adla bulunur, değiştirmeyin
+MARKA_YAZISI = "VanBox — Yolculukta bilgi ve eğlence hep yanında."
+# Giriş ekranı: VanBox logosu (nginx /marka/ altından sunar) ve ana renk (tokens.css --primary).
+MARKA_CSS = """/* VanBox (kur.sh yazar; elle değişiklikler bir sonraki kurulumda silinir) */
+#loginPage .padded-left.padded-right.padded-bottom-page::before {
+  content: ""; display: block; height: 4.5em; max-width: 18em; margin: 1.5em auto 1em;
+  padding: 0.6em 1em; border-radius: 16px; box-sizing: border-box;
+  background: #F7F5F1 url("/marka/logo-horizontal.svg") no-repeat center;
+  background-size: contain; background-origin: content-box;
+}
+.button-submit:not([disabled]) { background-color: #236C6A; color: #FFFFFF; }
+.emby-checkbox:checked + span + .checkboxOutline { background-color: #236C6A; border-color: #236C6A; }
+"""
 _YETKI = ('MediaBrowser Client="AileKutusu", Device="kutu", '
           'DeviceId="aile-kutusu", Version="1.0"')
 
@@ -168,6 +180,18 @@ def base_url_ayarla(ist: Istemci, base: str = "/jellyfin") -> bool:
     return True
 
 
+def marka_ayarla(ist: Istemci) -> bool:
+    """Giriş ekranına VanBox yazısı ve logosu; yalnız farklıysa yazar."""
+    ayar = ist.istek("GET", "/System/Configuration/branding") or {}
+    if (ayar.get("LoginDisclaimer") == MARKA_YAZISI
+            and ayar.get("CustomCss") == MARKA_CSS):
+        return False
+    ayar["LoginDisclaimer"] = MARKA_YAZISI
+    ayar["CustomCss"] = MARKA_CSS
+    ist.istek("POST", "/System/Configuration/branding", ayar)
+    return True
+
+
 def kutuphaneyi_yenile(a: ayarlar.Ayarlar) -> bool:
     try:
         belirtec = Path(a.jellyfin_anahtar).read_text(encoding="utf-8").strip()
@@ -233,6 +257,8 @@ def _kur(args: argparse.Namespace, bekleme: float) -> int:
         kutuphaneleri_ayarla(ist, a.filmler, a.diziler, a.rehberler)
         print("API anahtarı hazırlanıyor...")
         _anahtari_yaz(Path(a.jellyfin_anahtar), api_anahtari(ist))
+        print("Giriş ekranı VanBox markasıyla ayarlanıyor...")
+        marka_ayarla(ist)
         print("Temel adres (/jellyfin) ayarlanıyor...")
         degisti = base_url_ayarla(ist)
     except (JellyfinHatasi, OSError, KeyError, TypeError, ValueError) as e:
@@ -247,7 +273,7 @@ def _kur(args: argparse.Namespace, bekleme: float) -> int:
 
 def main(argv: list[str] | None = None, bekleme: float = 120) -> int:
     ap = argparse.ArgumentParser(prog="kutu.jellyfin",
-                                 description="Aile Kutusu Jellyfin kurulumu")
+                                 description="VanBox Jellyfin kurulumu")
     alt = ap.add_subparsers(dest="komut", required=True)
     kur = alt.add_parser("kur", help="Jellyfin ilk kurulumunu yap")
     kur.add_argument("--url", default="http://127.0.0.1:8096")

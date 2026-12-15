@@ -118,7 +118,7 @@ def test_topla_komutlar_yokken(ayarlar, tmp_path, monkeypatch):
     assert d["kitaplar"] == []
     assert d["disk"]["bagli"] is True
     assert d["disk"]["toplam"] > 0
-    assert d["wifi_adi"] == "AileKutusu"
+    assert d["wifi_adi"] == "VanBox"
     assert d["uyarilar"] == []
 
 

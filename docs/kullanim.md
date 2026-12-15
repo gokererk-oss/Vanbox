@@ -1,12 +1,14 @@
-# Aile Kutusu Kullanım Rehberi
+# VanBox Kullanım Rehberi
 
-Aile Kutusu internet olmadan da çalışır. Bilgi okur, film izler, oyun oynarsınız.
+*Yolculukta bilgi ve eğlence hep yanında.*
+
+VanBox internet olmadan da çalışır; karavanda, kampta, yolda. Bilgi okur, film izler, oyun oynarsınız.
 Telefonda kullanmak için bilgisayar bilgisi gerekmez. Bilgisayardan film eklemek biraz daha ayrıntılıdır; adım adım anlatıldı.
 
 ## 1. Wi-Fi'ye bağlanma
 
 1. Telefonunuzun Wi-Fi listesini açın.
-2. Kutunun adını seçin (genelde **AileKutusu**).
+2. Kutunun adını seçin (genelde **VanBox**).
 3. Kutunun Wi-Fi şifresini yazın. Şifreyi bilmiyorsanız kutuyu kuran kişiye sorun.
 
 Kutu açıldıktan yaklaşık 1 dakika sonra ağ görünür. Bu ağda internet olmayabilir. Sorun değil;
@@ -18,26 +20,31 @@ Tarayıcıyı açın ve şunu yazın: **http://kutu.lan**
 
 Açılmazsa şunu deneyin: **http://10.42.0.1**
 
-Ana sayfada şunlar var:
+Ana sayfada yukarıdan aşağıya şunlar var:
 
-- **Bilgi:** Vikipedi ve başka arşivler.
-- **Filmler ve Diziler:** **Filmleri aç** düğmesi.
-- **Oyunlar:** **Oyunları aç** kartı. İçinde Sudoku, Üçle Patlat, Hafıza Kartları, Adam Asmaca.
-- **Kutu Durumu:** Boş yer ve uyarılar. Sayfanın üstünde bir uyarı kutusu çıkarsa kutuyu kuran kişiye söyleyin.
+- **Filmler ve Diziler:** En üstteki büyük kart. Filmleri ve dizileri açar.
+- **Rehberler:** İlk yardım, düğüm, tamir gibi eğitim videoları.
+- **Bilgi:** Vikipedi, tamir rehberleri, afet ve ilk yardım bilgileri. Hepsini görmek için **Tüm arşivler**.
+- **Oyunlar:** Sudoku, Üçle Patlat, Hafıza Kartları, Adam Asmaca. Oyunun adına dokunun.
+- **Kutu Durumu:** Boş yer, kutunun sıcaklığı, hazırlanan videolar. Bir bilgi alınamazsa
+  "bilinmiyor" yazar. Sayfanın üstünde kırmızı bir uyarı kutusu çıkarsa kutuyu kuran kişiye söyleyin.
+
+Sağ üstteki ay/güneş düğmesi ekranı koyu ya da açık renge çevirir; seçiminiz o cihazda hatırlanır.
 
 Başka bir sayfadayken ana sayfaya dönmek için **← Ana sayfa** yazısına dokunun (oyunlarda sol üstte). Olmazsa tarayıcıya yeniden `kutu.lan` yazın.
 
 ## 3. Vikipedi'de arama
 
-1. Ana sayfada **Bilgi** bölümündeki Vikipedi kartına dokunun. Kart görünmezse **Tüm arşivler**'e dokunun.
+1. Ana sayfada **Bilgi** bölümündeki **Vikipedi – Türkçe** kartına dokunun. Kart görünmezse **Tüm arşivler**'e dokunun.
 2. Üstteki arama kutusuna aradığınız sözü yazın, örneğin `Ankara`.
 3. Çıkan listeden bir yazıya dokunun.
 
 Türkçe ve İngilizce Vikipedi var. Başka arşivlerde tamir, ilk yardım ve hayatta kalma bilgileri de bulunur.
+Kartın altında "İngilizce" yazıyorsa o arşiv İngilizcedir.
 
 ## 4. Film ve dizi izleme
 
-1. Ana sayfada **Filmleri aç** düğmesine dokunun.
+1. Ana sayfada **Filmler ve Diziler** kartına dokunun (eğitim videoları için **Rehberler**).
 2. Kendi adınızı seçin. Şifre sorarsa boş bırakın (şifresiz profiller var). Adınız yoksa **Misafir**'i seçin.
 3. Bir afişe dokunun, sonra oynat düğmesine basın.
 
@@ -46,10 +53,11 @@ Kendi profilinizi seçerseniz, izlediğiniz yerden devam edebilirsiniz. Her kiş
 
 ## 5. Oyunlar
 
-Ana sayfada **Oyunları aç** kartına dokunun. Dört oyun var:
+Ana sayfadaki **Oyunlar** bölümünde oynamak istediğiniz oyuna dokunun. Dört oyun var:
 
 - **Sudoku**
-- **Üçle Patlat**
+- **Üçle Patlat** (çadır, çam ağacı, kamp ateşi, fener, sırt çantası, pusula taşları; renkleri
+  ayırt etmekte zorlananlar **Tek renk** düğmesiyle taşları siyah-beyaz yapabilir)
 - **Hafıza Kartları**
 - **Adam Asmaca**
 

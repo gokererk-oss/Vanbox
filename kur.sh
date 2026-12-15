@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Aile Kutusu ana kurulum betiği: sudo ./kur.sh
+# VanBox ana kurulum betiği: sudo ./kur.sh
 #
 # Önce: Pi'yi Ethernet kablosuyla modeme bağlayın, SSH ile kablolu adresinden
 # bağlanın ve SSD'yi hazırlayın (sudo ./ssd-hazirla.sh /dev/sdX).
@@ -23,7 +23,7 @@ ULKE=TR
 BIRIMLER=(kiwix.service kutu-durum.service kutu-durum.timer kutu-video.service kutu-video.timer)
 
 ADIM="Başlangıç"
-WIFI_ADI=AileKutusu
+WIFI_ADI=VanBox
 WIFI_BANT=a
 WIFI_SIFRE=
 SAMBA_SIFRE=
@@ -226,7 +226,7 @@ kontrol() {
   fi
   case $model in
     *"Raspberry Pi 5"*) bilgi "Cihaz: $model" ;;
-    *) uyari "Bu cihaz Raspberry Pi 5 görünmüyor (${model:-bilinmiyor}). Kurulum sürecek ama Aile Kutusu Pi 5 için tasarlandı." ;;
+    *) uyari "Bu cihaz Raspberry Pi 5 görünmüyor (${model:-bilinmiyor}). Kurulum sürecek ama VanBox Pi 5 için tasarlandı." ;;
   esac
 }
 
@@ -256,8 +256,8 @@ print(a.wifi_bant)
     bilgi "(Değiştirmek için o dosyayı düzenleyip kur.sh'yi yeniden çalıştırın.)"
   else
     while true; do
-      sor "Wi-Fi ağının adı [AileKutusu]: " cevap
-      cevap=${cevap:-AileKutusu}
+      sor "Wi-Fi ağının adı [VanBox]: " cevap
+      cevap=${cevap:-VanBox}
       if ssid_gecerli "$cevap"; then
         WIFI_ADI=$cevap
         break
@@ -370,7 +370,7 @@ ayarlari_yaz() {
     # Kullanıcının eklediği diğer ayarlar korunur.
     grep -vE '^[[:space:]]*(KOK|WIFI_ADI|WIFI_BANT)[[:space:]]*=' "$f" > "$gecici" || true
   else
-    printf '# Aile Kutusu ayarları. Değiştirdikten sonra: sudo ./kur.sh\n' > "$gecici"
+    printf '# VanBox ayarları. Değiştirdikten sonra: sudo ./kur.sh\n' > "$gecici"
   fi
   {
     printf 'KOK=%s\n' "$(tirnakla "$KOK")"
@@ -595,7 +595,7 @@ son() {
   adim "Bitti"
   bash "$DEPO/durum.sh" || uyari "Durum özeti uyarı verdi ya da alınamadı; yukarıdaki iletilere bakın."
   echo
-  echo "Aile Kutusu hazır."
+  echo "VanBox hazır."
   printf '  Wi-Fi ağı:      %s (%s)\n' "$WIFI_ADI" "$(bant_adi "$WIFI_BANT")"
   printf '  Ana sayfa:      http://kutu.lan  (ya da http://%s)\n' "$HOTSPOT_IP"
   printf '  Vikipedi:       http://kutu.lan/wiki/\n'
@@ -607,7 +607,7 @@ son() {
 }
 
 baslangic_notu() {
-  echo "Aile Kutusu kurulumu"
+  echo "VanBox kurulumu"
   case ${TERM:-} in
     tmux*|screen*) ;;
     *)

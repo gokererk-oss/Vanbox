@@ -1,19 +1,22 @@
 import { BOYUT, yeniTahta, takasGecerliMi, birAdim, hamleVarMi } from './uclu-mantik.js';
+import { TASLAR, TAS_KLASORU } from './uclu-taslar.js';
 
 const ANAHTAR = 'oyun:uclu:enIyi';
+const TEK_RENK = 'oyun:uclu:tekRenk';
 const HAMLE = 30;
-const ADLAR = ['turuncu daire', 'mavi kare', 'yeşil üçgen', 'mor elmas', 'sarı yıldız', 'kırmızı kalp'];
-const SVG = 'http://www.w3.org/2000/svg';
 
 const tahtaEl = document.getElementById('tahta');
 const puanEl = document.getElementById('puan');
 const hamleEl = document.getElementById('hamle');
 const enIyiEl = document.getElementById('en-iyi');
 const zincirEl = document.getElementById('zincir');
+const tekRenkEl = document.getElementById('tek-renk');
 const mesajEl = document.getElementById('mesaj');
 const azHareket = matchMedia('(prefers-reduced-motion: reduce)');
 
 let tahta, puan, hamle, secili, mesgul, bitti, oyunNo = 0;
+let tekRenk = false;
+try { tekRenk = localStorage.getItem(TEK_RENK) === '1'; } catch { /* depolama kapalı */ }
 const taslar = []; // taslar[r][c] = düğme
 
 function enIyi() {
@@ -32,10 +35,10 @@ for (let r = 0; r < BOYUT; r++) {
     b.className = 'tas';
     b.dataset.r = r;
     b.dataset.c = c;
-    const svg = document.createElementNS(SVG, 'svg');
-    svg.setAttribute('aria-hidden', 'true');
-    svg.appendChild(document.createElementNS(SVG, 'use'));
-    b.appendChild(svg);
+    const img = document.createElement('img');
+    img.alt = '';
+    img.draggable = false;
+    b.appendChild(img);
     tahtaEl.appendChild(b);
     taslar[r].push(b);
   }
@@ -45,24 +48,29 @@ function ciz() {
   for (let r = 0; r < BOYUT; r++) {
     for (let c = 0; c < BOYUT; c++) {
       const b = taslar[r][c], tur = tahta[r][c];
+      const tas = TASLAR[tur];
+      const src = TAS_KLASORU + (tekRenk ? tas.mono : tas.svg);
       b.dataset.tur = tur;
-      b.firstChild.firstChild.setAttribute('href', '#tas-' + tur);
-      b.setAttribute('aria-label', `Satır ${r + 1}, sütun ${c + 1}: ${ADLAR[tur]}`);
+      b.dataset.tas = tas.id;
+      if (b.firstChild.getAttribute('src') !== src) b.firstChild.setAttribute('src', src);
+      b.setAttribute('aria-label', `Satır ${r + 1}, sütun ${c + 1}: ${tas.ad}`);
       b.setAttribute('aria-pressed', secili && secili[0] === r && secili[1] === c ? 'true' : 'false');
     }
   }
   puanEl.textContent = String(puan);
   hamleEl.textContent = String(hamle);
   enIyiEl.textContent = String(Math.max(enIyi(), 0));
+  tekRenkEl.setAttribute('aria-pressed', String(tekRenk));
+  tahtaEl.classList.toggle('tek-renk', tekRenk);
 }
 
-function svgDe(r, c) { return taslar[r][c].firstChild; }
+function gorselDe(r, c) { return taslar[r][c].firstChild; }
 
 async function takasAnimasyonu(a, b) {
   if (azHareket.matches) return;
   const w = taslar[0][0].offsetWidth;
   const dx = (b[1] - a[1]) * w, dy = (b[0] - a[0]) * w;
-  const sa = svgDe(...a), sb = svgDe(...b);
+  const sa = gorselDe(...a), sb = gorselDe(...b);
   for (const s of [sa, sb]) s.style.transition = 'transform 160ms ease-in-out';
   sa.style.transform = `translate(${dx}px, ${dy}px)`;
   sb.style.transform = `translate(${-dx}px, ${-dy}px)`;
@@ -88,9 +96,9 @@ async function dusur(dusus) {
   for (let r = 0; r < BOYUT; r++) {
     for (let c = 0; c < BOYUT; c++) {
       if (!dusus[r][c]) continue;
-      const s = svgDe(r, c);
+      const s = gorselDe(r, c);
       s.style.transition = 'none';
-      s.style.transform = `translateY(${-dusus[r][c] * 125}%)`;
+      s.style.transform = `translateY(${-dusus[r][c] * 119}%)`; // görsel hücrenin %84'ü; %119 ≈ bir hücre
       hareketli.push(s);
     }
   }
@@ -211,4 +219,9 @@ function yeniOyun() {
 }
 
 document.getElementById('yeniden').addEventListener('click', yeniOyun);
+tekRenkEl.addEventListener('click', () => {
+  tekRenk = !tekRenk;
+  try { localStorage.setItem(TEK_RENK, tekRenk ? '1' : '0'); } catch { /* depolama kapalı */ }
+  ciz();
+});
 yeniOyun();

@@ -1,0 +1,11 @@
+{"zaman":1797330000,"wifi_adi":"VanBox",
+"disk":{"bagli":true,"toplam":1000000000000,"bos":620000000000,"yuzde_dolu":38},
+"sicaklik":48,"voltaj":null,"adaptor_5a":true,"ssd_usb_mbps":5000,"ssd_yipranma":null,
+"servisler":{"kiwix":true,"jellyfin":true,"nginx":true,"smbd":true},
+"kitaplar":[
+{"ad":"wikipedia_tr_all_maxi_2026-10","baslik":"Vikipedi","dil":"tur","url":"/wiki/content/wikipedia_tr_all_maxi_2026-10"},
+{"ad":"ifixit_tr_all_2026-09","baslik":"iFixit","dil":"tur","url":"/wiki/content/ifixit_tr_all_2026-09"},
+{"ad":"zimgit-post-disaster_en_2024-05","baslik":"Post Disaster","dil":"eng","url":"/wiki/content/zimgit-post-disaster_en_2024-05"},
+{"ad":"mdwiki_en_all_maxi_2026-10","baslik":"MDWiki","dil":"eng","url":"/wiki/content/mdwiki_en_all_maxi_2026-10"}],
+"video":{"bekleyen":2,"isleniyor":"Esaretin Bedeli (1994).mkv","duraklatildi_voltaj":false,"hatalar":[]},
+"uyarilar":[]}

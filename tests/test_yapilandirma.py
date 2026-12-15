@@ -46,7 +46,9 @@ def test_nginx_yollar():
     metin = (SISTEM / "nginx" / "aile-kutusu.conf").read_text()
     for beklenen in ["/wiki/", "/jellyfin", "/durum.json", "Upgrade",
                      "http://127.0.0.1:8080", "http://127.0.0.1:8096",
-                     "no-cache", "proxy_buffering off"]:
+                     "no-cache", "proxy_buffering off",
+                     "default_type application/manifest+json",
+                     "try_files /marka/favicon.ico =404"]:
         assert beklenen in metin, beklenen
     assert "http {" not in metin
     # SD kart yıpranmasın: erişim günlüğü tutulmaz

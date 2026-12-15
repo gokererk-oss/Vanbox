@@ -10,6 +10,7 @@ def test_varsayilanlar(tmp_path, monkeypatch):
     a = yukle(tmp_path / "yok.conf")
     assert a.kok == Path("/srv/kutu")
     assert a.wifi_bant == "a"
+    assert a.wifi_adi == "VanBox"
     assert a.video_durum == Path("/srv/kutu/.video-durum.json")
 
 
