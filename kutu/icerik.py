@@ -6,6 +6,7 @@ uyarlanmıştır; ayrıntı için NOTICE dosyasına bakın.
 from __future__ import annotations
 
 import hashlib
+import http.client
 import os
 import re
 import shutil
@@ -52,7 +53,7 @@ def listeyi_oku(metin: str) -> list[Satir]:
 
 def katalogdan_bul(katalog: str, onek: str) -> Surum | None:
     desen = re.compile(
-        r'href="(https://[^"]*/(' + re.escape(onek) + _SURUM + r'\.zim))\.meta4"'
+        r'href="(https?://[^"]*/(' + re.escape(onek) + _SURUM + r'\.zim))\.meta4"'
         r'[^>]*?length="([0-9]+)"'
     )
     adaylar = {(m.group(2), m.group(1), int(m.group(3))) for m in desen.finditer(katalog)}
@@ -63,7 +64,7 @@ def katalogdan_bul(katalog: str, onek: str) -> Surum | None:
 
 
 def klasorden_bul(html: str, klasor: str, onek: str) -> Surum | None:
-    desen = re.compile(re.escape(onek) + _SURUM + r"\.zim")
+    desen = re.compile(r"(?<![\w.-])" + re.escape(onek) + _SURUM + r"\.zim")
     bulunanlar = sorted(set(desen.findall(html)))
     if not bulunanlar:
         return None
@@ -110,11 +111,13 @@ def indir(url: str, hedef: Path) -> None:
     os.replace(part, hedef)
 
 
-def eskileri_temizle(klasor: Path, onek: str, tut: str) -> list[Path]:
+def eskileri_temizle(klasor: Path, onek: str, tut: str, sadece_part: bool = False) -> list[Path]:
     desen = re.compile(re.escape(onek) + _SURUM + r"\.zim(\.part)?")
     silinen: list[Path] = []
     for p in sorted(Path(klasor).iterdir()):
         if p.name != tut and p.name != tut + ".part" and desen.fullmatch(p.name):
+            if sadece_part and not p.name.endswith(".part"):
+                continue
             p.unlink()
             silinen.append(p)
             sha = Path(str(p) + ".sha256")
@@ -131,14 +134,14 @@ def kiwix_kutuphanesini_yenile(zim: Path, komut: str = "kiwix-manage") -> None:
     tmp = Path(tmp_ad)
     try:
         tmp.unlink()  # kiwix-manage yeni dosya oluşturur
-        if dosyalar:
+        for dosya in dosyalar:
             subprocess.run(
-                [komut, str(tmp), "add", *map(str, dosyalar)],
+                [komut, str(tmp), "add", str(dosya)],
                 check=True,
                 stdin=subprocess.DEVNULL,
             )
-        else:
-            tmp.write_text("<library version=\"20110515\"/>\n", encoding="utf-8")
+        if not tmp.exists():
+            tmp.write_text('<library version="20110515"/>\n', encoding="utf-8")
         tmp.chmod(0o644)
         os.replace(tmp, zim / "library.xml")
     finally:
@@ -146,15 +149,23 @@ def kiwix_kutuphanesini_yenile(zim: Path, komut: str = "kiwix-manage") -> None:
 
 
 def _al(url: str, zaman: int) -> bytes:
-    with urllib.request.urlopen(url, timeout=zaman) as y:
-        return y.read()
+    try:
+        with urllib.request.urlopen(url, timeout=zaman) as y:
+            return y.read()
+    except http.client.HTTPException as e:
+        raise OSError(f"HTTP hatası: {e!r}") from e
 
 
 def _gb(n: int) -> str:
     return f"{n / 1024**3:.1f} GB"
 
 
-def calistir(a: Ayarlar, liste: Path, katalog_url: str = KATALOG_URL) -> int:
+def calistir(
+    a: Ayarlar,
+    liste: Path,
+    katalog_url: str = KATALOG_URL,
+    kiwix_komut: str = "kiwix-manage",
+) -> int:
     if not disk_bagli_mi(a):
         print(f"!! Disk bağlı değil ({a.kok}); indirme yapılmadı.", file=sys.stderr)
         return 2
@@ -183,10 +194,13 @@ def calistir(a: Ayarlar, liste: Path, katalog_url: str = KATALOG_URL) -> int:
             continue
 
         hedef = a.zim / surum.dosya
-        eskileri_temizle(a.zim, s.onek, surum.dosya)
         if hedef.exists():
             print(f"== {surum.dosya} zaten var")
+            eskileri_temizle(a.zim, s.onek, surum.dosya)
             continue
+        # Eski sürümlerin yarım indirmeleri yer kaplar; çalışan .zim'lere yeni dosya
+        # doğrulanana kadar dokunulmaz.
+        eskileri_temizle(a.zim, s.onek, surum.dosya, sadece_part=True)
 
         part = Path(str(hedef) + ".part")
         if surum.boyut is not None:
@@ -223,8 +237,10 @@ def calistir(a: Ayarlar, liste: Path, katalog_url: str = KATALOG_URL) -> int:
                 continue
             print("   sha256 doğru")
         print(f"OK {surum.dosya} tamamlandı")
+        for eski in eskileri_temizle(a.zim, s.onek, surum.dosya):
+            print(f"-- eski sürüm silindi: {eski.name}")
         try:
-            kiwix_kutuphanesini_yenile(a.zim)
+            kiwix_kutuphanesini_yenile(a.zim, kiwix_komut)
         except (OSError, subprocess.CalledProcessError) as e:
             print(f"!! Kiwix kütüphanesi güncellenemedi: {e}")
             hata = True

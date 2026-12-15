@@ -134,14 +134,17 @@ def test_kutuphaneyi_yenile(tmp_path):
     kayit = tmp_path / "kayit.txt"
     sahte = tmp_path / "sahte-kiwix-manage"
     sahte.write_text(
-        '#!/bin/sh\nprintf "%s\\n" "$@" > "' + str(kayit) + '"\n'
+        '#!/bin/sh\nprintf "%s\\n" "$@" >> "' + str(kayit) + '"\n'
         'echo "<library/>" > "$1"\n'
     )
     sahte.chmod(0o755)
     kiwix_kutuphanesini_yenile(zim, komut=str(sahte))
     arglar = kayit.read_text().split("\n")
-    assert arglar[1] == "add"
-    assert arglar[2:4] == [str(zim / "a_2026-01.zim"), str(zim / "b_2026-01.zim")]
+    # her ZIM için ayrı çağrı: <lib> add <zim>
+    assert [arglar[i + 1 : i + 3] for i in range(0, len(arglar) - 1, 3)] == [
+        ["add", str(zim / "a_2026-01.zim")],
+        ["add", str(zim / "b_2026-01.zim")],
+    ]
     assert (zim / "library.xml").read_text().strip() == "<library/>"
     assert not [p for p in zim.iterdir() if p.name.startswith(".library")]
 
@@ -155,3 +158,73 @@ def test_disk_bagli_degilse_durur(tmp_path, monkeypatch):
     liste.write_text("wikipedia wikipedia_tr_all_maxi\n")
     assert calistir(a, liste) == 2
     assert not (kok / "zim").exists()
+
+
+def test_klasorden_sol_sinir():
+    html = '<a href="xwikipedia_tr_all_maxi_2026-12.zim">x</a>'
+    assert klasorden_bul(html, "wikipedia", "wikipedia_tr_all_maxi") is None
+
+
+def _sahte_kiwix(tmp_path):
+    sahte = tmp_path / "sahte-kiwix-manage"
+    kayit = tmp_path / "kayit.txt"
+    sahte.write_text('#!/bin/sh\nprintf "%s\\n" "$@" >> "' + str(kayit) + '"\necho "<library/>" > "$1"\n')
+    sahte.chmod(0o755)
+    return str(sahte), kayit
+
+
+def _katalog(adres, ad="x_2026-10", boyut=100):
+    return (
+        '<feed><entry><link rel="http://opds-spec.org/acquisition/open-access" '
+        f'type="application/x-zim" href="{adres}/zim/other/{ad}.zim.meta4" length="{boyut}" />'
+        "</entry></feed>"
+    )
+
+
+def test_calistir_mutlu_yol(tmp_path, sunucu, ayarlar):
+    kok, adres = sunucu
+    ayarlar = Ayarlar(kok=ayarlar.kok, calisma=ayarlar.calisma, zim_yedek_gb=0)
+    veri = b"zim-icerigi" * 10
+    (kok / "zim" / "other").mkdir(parents=True)
+    (kok / "zim" / "other" / "x_2026-10.zim").write_bytes(veri)
+    (kok / "zim" / "other" / "x_2026-10.zim.sha256").write_text(
+        hashlib.sha256(veri).hexdigest() + "  x_2026-10.zim\n"
+    )
+    (kok / "katalog.xml").write_text(_katalog(adres, boyut=len(veri)))
+    ayarlar.zim.mkdir()
+    (ayarlar.zim / "x_2026-08.zim").write_bytes(b"eski")
+    liste = tmp_path / "icerik.conf"
+    liste.write_text("other x\n")
+    komut, kayit = _sahte_kiwix(tmp_path)
+    assert calistir(ayarlar, liste, f"{adres}/katalog.xml", komut) == 0
+    assert (ayarlar.zim / "x_2026-10.zim").read_bytes() == veri
+    assert not (ayarlar.zim / "x_2026-08.zim").exists()
+    assert not list(ayarlar.zim.glob("*.part"))
+    assert kayit.read_text().split("\n")[1:3] == ["add", str(ayarlar.zim / "x_2026-10.zim")]
+    assert (ayarlar.zim / "library.xml").exists()
+
+
+def test_indirme_basarisizsa_eski_kalir(tmp_path, sunucu, ayarlar):
+    kok, adres = sunucu
+    ayarlar = Ayarlar(kok=ayarlar.kok, calisma=ayarlar.calisma, zim_yedek_gb=0)
+    (kok / "katalog.xml").write_text(_katalog(adres))  # zim dosyası sunucuda yok
+    ayarlar.zim.mkdir()
+    (ayarlar.zim / "x_2026-08.zim").write_bytes(b"eski")
+    (ayarlar.zim / "x_2026-09.zim.part").write_bytes(b"yarim")
+    liste = tmp_path / "icerik.conf"
+    liste.write_text("other x\n")
+    komut, _ = _sahte_kiwix(tmp_path)
+    assert calistir(ayarlar, liste, f"{adres}/katalog.xml", komut) == 1
+    assert (ayarlar.zim / "x_2026-08.zim").read_bytes() == b"eski"
+    assert not (ayarlar.zim / "x_2026-09.zim.part").exists()
+
+
+def test_katalog_hatasi_klasore_duser(tmp_path, ayarlar, monkeypatch):
+    import http.client
+
+    import kutu.icerik as m
+
+    monkeypatch.setattr(m.urllib.request, "urlopen", lambda *a, **k: (_ for _ in ()).throw(http.client.IncompleteRead(b"")))
+    liste = tmp_path / "icerik.conf"
+    liste.write_text("other x\n")
+    assert calistir(ayarlar, liste, "http://127.0.0.1:1/k.xml") == 1
