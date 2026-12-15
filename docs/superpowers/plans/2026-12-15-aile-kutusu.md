@@ -428,6 +428,31 @@ aile-kutusu/
 
 ---
 
+### Task 11: VanBox tasarımının uygulanması
+
+*(Kullanıcı tasarım kiti, 2026-12-15: `tasarim/VanBox_Kit/` — README.md, AGENT_PROMPT.md, tokens.json, ui/tokens.css, ui/index.html prototipi ve ekran görüntüleri, brand/, icons/, game/.)*
+
+**Files:**
+- Create: `tasarim/VanBox_Kit/**` (kitin kendisi, kaynak olarak), `www/marka/` (kullanılan logo/ikon/favicon/PNG'ler), `www/ikonlar/` veya inline SVG, `www/tokens.css`, `www/manifest.webmanifest`, `www/oyunlar/taslar/` (6 kamp taşı + mono)
+- Modify: `www/index.html`, `www/stil.css`, `www/ana.js`, `www/oyunlar/*` (ortak görünüm + Üçle Patlat taşları), `kutu/jellyfin.py` (marka: LoginDisclaimer + CustomCss), `kur.sh` (varsayılan SSID `VanBox`), `icerik-indir.sh` (R23), `README.md`, `docs/kullanim.md`, `docs/pi-kontrol-listesi.md`, ilgili testler
+
+**Interfaces / kararlar:**
+- Kullanıcıya görünen ad **VanBox**, slogan "Yolculukta bilgi ve eğlence hep yanında.", varsayılan SSID `VanBox`, adres `http://kutu.lan`. İç adlar (yollar, `kutu` paketi, nmcli bağlantı adı, depo klasörü) değişmez (R21).
+- Renk kaynağı tek: `www/tokens.css` (kitteki `ui/tokens.css`'ten); açık/koyu tema, varsayılan sistem teması, kullanıcı seçimi `localStorage` (`vanbox:tema`); oyun sayfaları da aynı tokenları kullanır.
+- Ana sayfa sırası (kit AGENT_PROMPT): uyarı (yalnız gerçek uyarı) → Filmler ve Diziler (birincil, `/jellyfin/`) → Rehberler (`/jellyfin/` — Jellyfin'de Rehberler rafı) → Bilgi (hızlı kartlar R22 + "Tüm arşivler" `/wiki/`) → Oyunlar (4 oyun, doğrudan oyun sayfalarına) → Kutu Durumu (gerçek veriler; null → "bilinmiyor") → Wi-Fi/adres.
+- Üçle Patlat: `game/tiles.json` eşlemesiyle 6 kamp taşı SVG'si; sabit benzersiz ID; "Tek renk" seçeneği (localStorage) mono varyantlara geçirir; oyun mantığı (uclu-mantik.js) değişmez.
+- Favicon/apple-touch-icon/manifest yolları `/marka/...`; service worker yok.
+- Jellyfin: `/System/Configuration/branding` → `LoginDisclaimer` = "VanBox — Yolculukta bilgi ve eğlence hep yanında.", `CustomCss` VanBox renkleri (+ `/marka/logo-horizontal.svg` giriş ekranında); idempotent; sahte sunucuda test.
+- R23: `icerik-indir.sh` varsayılan liste olarak betiğin yanındaki `config/icerik.conf`'u kullanır (yoksa `/opt/aile-kutusu/config/icerik.conf`).
+
+- [ ] **Step 1: Failing testleri yaz/güncelle:** ana sayfa: başlıkta VanBox logosu ve slogan, bölüm sırası, tema düğmesi (tıklayınca `data-tema` değişir ve kalıcı), null durum alanları "bilinmiyor", R22 hızlı kartlar (yüklü kitaplara göre görünür/gizli, İngilizce alt yazısı), dış istek yok, 390×844 taşma yok, favicon/manifest bağlantıları geçerli dosyalara gider; Üçle Patlat: 6 farklı taş görseli, tek renk modu; Jellyfin marka çağrısı; kur.sh varsayılan SSID VanBox; icerik-indir.sh varsayılan liste; belgeler testleri (kullanim.md etiketleri yeni sayfada var).
+- [ ] **Step 2:** Testler FAIL.
+- [ ] **Step 3:** Uygula.
+- [ ] **Step 4:** `python3 -m pytest -q`, `node --test "tests/web/*.test.mjs"` PASS; açık/koyu, mobil/masaüstü ekran görüntüleri (ana sayfa + Üçle Patlat) alınır ve kitteki `ui/*.png` ile karşılaştırılır.
+- [ ] **Step 5:** Commit: `"VanBox tasarımı"`
+
+---
+
 ## Plan dışı (uygulama sonunda kullanıcıyla)
 
 - Depoyu Pi'ye aktarma yolu (kullanıcının GitHub deposu ya da `.tar.gz`).
