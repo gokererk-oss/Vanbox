@@ -92,6 +92,8 @@ echo
 bolum=$(kutu_bolumu "$aygit")
 if [ -n "$bolum" ]; then
   echo "$bolum zaten '$ETIKET' etiketli ext4: biçimlendirilmeyecek, veriler korunuyor."
+  # Salt veri diski: root için ayrılan %5 yer gereksiz (tekrar çalıştırmak zararsız).
+  tune2fs -m 0 "$bolum" >/dev/null
 else
   bagli=$(lsblk -nrpo MOUNTPOINT "$aygit" | grep -v '^$' || true)
   if [ -n "$bagli" ]; then
@@ -110,7 +112,8 @@ else
   bolum=$(lsblk -nlpo NAME,TYPE "$aygit" | awk '$2 == "part" { print $1; exit }')
   [ -n "$bolum" ] || hata "Bölüm oluşturulamadı: $aygit"
   echo "ext4 dosya sistemi oluşturuluyor ($bolum, etiket $ETIKET)..."
-  mkfs.ext4 -F -L "$ETIKET" "$bolum"
+  # -m 0: salt veri diski, root için %5 yer ayrılmaz.
+  mkfs.ext4 -F -m 0 -L "$ETIKET" "$bolum"
   udevadm settle || true
 fi
 

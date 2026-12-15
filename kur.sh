@@ -155,23 +155,30 @@ adli_uuidler() {
   done <<< "$liste"
 }
 
-# Bu SSH oturumunun istemci adresi. sudo ortamı temizlediğinden SSH_CLIENT
-# gerekirse üst süreçlerin ortamından okunur.
-ssh_istemci_ip() {
-  local pid=$$ satir
-  if [ -n "${SSH_CLIENT:-}" ]; then
-    printf '%s\n' "${SSH_CLIENT%% *}"
-    return 0
-  fi
-  while [ "${pid:-0}" -gt 1 ]; do
-    satir=$(tr '\0' '\n' 2>/dev/null < "/proc/$pid/environ" | grep -m1 '^SSH_CLIENT=') || satir=
-    if [ -n "$satir" ]; then
-      satir=${satir#SSH_CLIENT=}
-      printf '%s\n' "${satir%% *}"
-      return 0
-    fi
-    pid=$(awk '/^PPid:/ { print $2 }' "/proc/$pid/status" 2>/dev/null) || pid=0
+# Bu SSH oturumunun Pi tarafındaki (sunucu) adresi: SSH_CONNECTION'ın 3. alanı.
+# sudo ortamı temizlediğinden gerekirse üst süreçlerin ortamından okunur.
+# Test kancaları: KUR_PROC (/proc yerine), KUR_TEST_PID (başlangıç süreci).
+ssh_sunucu_ip() {
+  local proc=${KUR_PROC:-/proc} pid=${KUR_TEST_PID:-$$} baglanti=${SSH_CONNECTION:-} satir
+  local _istemci _iport sunucu _sport
+  while [ -z "$baglanti" ] && [ "${pid:-0}" -gt 1 ]; do
+    satir=$(tr '\0' '\n' 2>/dev/null < "$proc/$pid/environ" | grep -m1 '^SSH_CONNECTION=') || satir=
+    baglanti=${satir#SSH_CONNECTION=}
+    pid=$(awk '/^PPid:/ { print $2 }' "$proc/$pid/status" 2>/dev/null) || pid=0
   done
+  [ -n "$baglanti" ] || return 0
+  read -r _istemci _iport sunucu _sport <<< "$baglanti"
+  sunucu=${sunucu#::ffff:}
+  printf '%s\n' "${sunucu%%%*}"
+}
+
+# $1 adresi wlan0'a ait mi?
+wlan0_adresi_mi() {
+  local adres
+  while read -r _ _ _ adres _; do
+    [ "${adres%/*}" = "$1" ] && return 0
+  done < <(ip -o addr show dev wlan0 2>/dev/null || true)
+  return 1
 }
 
 internet_var() {
@@ -193,11 +200,12 @@ kontrol() {
     hata "Proje dosyaları eksik ($DEPO). kur.sh'yi proje klasörünün içinden çalıştırın."
   fi
 
-  local ip arayuz
-  ip=$(ssh_istemci_ip)
-  if [ -n "$ip" ]; then
-    arayuz=$(ip route get "$ip" 2>/dev/null | sed -n 's/.* dev \([^ ]*\).*/\1/p' | head -n1) || arayuz=
-    if [ "$arayuz" = wlan0 ]; then
+  # İstemci tarafı yönlendirme yanıltabilir (Wi-Fi ve Ethernet aynı ağdaysa);
+  # belirleyici olan, SSH'nin Pi'nin hangi adresine bağlandığıdır.
+  local sunucu
+  sunucu=$(ssh_sunucu_ip)
+  if [ -n "$sunucu" ]; then
+    if wlan0_adresi_mi "$sunucu"; then
       hata "Bu SSH bağlantısı Wi-Fi (wlan0) üzerinden geliyor. Kurulum Wi-Fi'yi yayın moduna geçirince bağlantınız kopar. Pi'yi Ethernet kablosuyla modeme bağlayın, SSH ile kablolu adresinden yeniden bağlanın ve kur.sh'yi tekrar çalıştırın."
     fi
   fi
@@ -294,8 +302,9 @@ paketler() {
   adim "Paketler kuruluyor (internet hızına göre birkaç dakika sürebilir)"
   export DEBIAN_FRONTEND=noninteractive
   apt-get update
-  # gpg: depo anahtarı için; dnsmasq-base: NetworkManager paylaşımlı mod (DHCP/DNS) için.
-  apt-get install -y nginx kiwix-tools samba ffmpeg smartmontools curl python3 gpg dnsmasq-base
+  # gpg: depo anahtarı için; dnsmasq-base: NetworkManager paylaşımlı mod (DHCP/DNS) için;
+  # tmux: sonraki bakım/kurulumların SSH kopmasından etkilenmemesi için.
+  apt-get install -y nginx kiwix-tools samba ffmpeg smartmontools curl python3 gpg dnsmasq-base tmux
   jellyfin_deposu
   apt-get update
   apt-get install -y jellyfin
@@ -316,9 +325,10 @@ kullanici() {
     bilgi "Samba şifresi verilmedi: atlandı (mevcut şifre korunur; sonradan: sudo smbpasswd -a kutu)."
   fi
 
-  # Video hazırlayıcı (kutu) /srv/kutu/.video-durum.json yazar.
+  # Video hazırlayıcı (kutu) /srv/kutu/.video-durum.json yazar; yapışkan bit:
+  # kutu grubu kökteki başkasına ait klasörleri silemez.
   chown root:kutu "$K$KOK"
-  chmod 0775 "$K$KOK"
+  chmod 1775 "$K$KOK"
   mkdir -p "$K$KOK/zim"
   for d in filmler diziler; do
     mkdir -p "$K$KOK/$d"
@@ -536,17 +546,27 @@ usb_wifi() {
   if [ -n "$sifre" ]; then
     sifre_arg=(password "$sifre")
   fi
+  # Önceki başarısız denemelerden kalan geçici profiller temizlenir.
+  ev_profillerini_sil "$EV_BAGLANTI-yeni"
+  # Yeni bağlantı geçici adla kurulur; eski çalışan profil ancak başarıdan sonra silinir.
+  if nmcli dev wifi connect "$ssid" "${sifre_arg[@]}" ifname wlan1 name "$EV_BAGLANTI-yeni" >/dev/null; then
+    ev_profillerini_sil "$EV_BAGLANTI"
+    uuid=$(adli_uuidler "$EV_BAGLANTI-yeni" | head -n1)
+    # wlan1'e bağlanır; böylece kur.sh yeniden çalışınca wlan0 için kapatılmaz.
+    nmcli connection modify "$uuid" connection.id "$EV_BAGLANTI" connection.interface-name wlan1
+    bilgi "wlan1 ev Wi-Fi'sine bağlandı: $ssid"
+  else
+    ev_profillerini_sil "$EV_BAGLANTI-yeni"
+    uyari "Ev Wi-Fi'sine bağlanılamadı (ad ya da şifre yanlış olabilir); varsa önceki ev Wi-Fi ayarı korundu. Kurulum sürüyor; kur.sh'yi yeniden çalıştırıp tekrar deneyebilirsiniz."
+  fi
+}
+
+ev_profillerini_sil() {
+  local uuid
   while read -r uuid; do
     [ -n "$uuid" ] || continue
     nmcli connection delete "$uuid" >/dev/null
-  done <<< "$(adli_uuidler "$EV_BAGLANTI")"
-  if nmcli dev wifi connect "$ssid" "${sifre_arg[@]}" ifname wlan1 name "$EV_BAGLANTI" >/dev/null; then
-    # wlan1'e bağlanır; böylece kur.sh yeniden çalışınca wlan0 için kapatılmaz.
-    nmcli connection modify "$EV_BAGLANTI" connection.interface-name wlan1
-    bilgi "wlan1 ev Wi-Fi'sine bağlandı: $ssid"
-  else
-    uyari "Ev Wi-Fi'sine bağlanılamadı (ad ya da şifre yanlış olabilir). Kurulum sürüyor; kur.sh'yi yeniden çalıştırıp tekrar deneyebilirsiniz."
-  fi
+  done <<< "$(adli_uuidler "$1")"
 }
 
 son() {
@@ -564,7 +584,20 @@ son() {
   echo "Sıradaki adım: Vikipedi arşivlerini indirmek için: sudo ./icerik-indir.sh"
 }
 
+baslangic_notu() {
+  echo "Aile Kutusu kurulumu"
+  case ${TERM:-} in
+    tmux*|screen*) ;;
+    *)
+      echo "İpucu: SSH bağlantısı koparsa kurulum yarıda kalmasın diye tmux içinde çalıştırın:"
+      echo "  sudo apt-get install -y tmux && tmux"
+      echo "  sudo ./kur.sh        (bağlantı koparsa yeniden bağlanıp: tmux attach)"
+      ;;
+  esac
+}
+
 ana() {
+  baslangic_notu
   kontrol
   sorular
   paketler

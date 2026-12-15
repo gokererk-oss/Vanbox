@@ -72,7 +72,10 @@ case $ad in
     [ -f "$D/bagli" ] ;;
   ip)
     case "$*" in
-      route\ get*) echo "$son dev ${SAHTE_SSH_ARAYUZ:-eth0} src 192.168.1.9 uid 0" ;;
+      "-o addr show dev wlan0")
+        if [ -n "${SAHTE_WLAN0_IP:-}" ]; then
+          echo "3: wlan0    inet $SAHTE_WLAN0_IP/24 brd 192.168.1.255 scope global wlan0\\       valid_lft forever"
+        fi ;;
     esac ;;
   curl)
     case "$*" in
@@ -111,13 +114,26 @@ case $ad in
       "-g connection.interface-name connection show "*) sed -n 2p "$NM/$son" ;;
       "-g connection.autoconnect connection show "*) sed -n 4p "$NM/$son" ;;
       "connection delete "*) rm -f "$NM/$son" ;;
-      "connection modify "*"connection.autoconnect no"*)
-        sed -i 4s/.*/no/ "$NM/$3" ;;
+      "connection modify "*)
+        f=$NM/$3
+        shift 3
+        while [ $# -ge 2 ]; do
+          case $1 in
+            connection.id) sed -i "1s/.*/$2/" "$f" ;;
+            connection.interface-name) sed -i "2s/.*/$2/" "$f" ;;
+            connection.autoconnect) sed -i "4s/.*/$2/" "$f" ;;
+          esac
+          shift 2
+        done ;;
       "connection add "*)
         n=$(ls "$NM" | wc -l)
         printf 'AileKutusu\nwlan0\n802-11-wireless\nyes\n' > "$NM/ak-$n" ;;
       "dev wifi connect "*)
-        printf 'EvWiFi\n\n802-11-wireless\nyes\n' > "$NM/ev" ;;
+        ad=$son
+        n=$(ls "$NM" | wc -l)
+        printf '%s\n\n802-11-wireless\nyes\n' "$ad" > "$NM/ev-$n"
+        # Başarısız bağlanma: NetworkManager yarım profil bırakabilir.
+        if [ -n "${SAHTE_EV_HATA:-}" ]; then exit 4; fi ;;
     esac ;;
   python3)
     case "$1 $2" in
@@ -136,7 +152,7 @@ exit 0
 SAHTE_ADLAR = [
     "findmnt", "lsblk", "blkid", "sfdisk", "wipefs", "mkfs.ext4", "udevadm",
     "mount", "mountpoint", "systemctl", "ip", "curl", "gpg", "apt-get",
-    "getent", "groupadd", "useradd", "usermod", "smbpasswd", "chown",
+    "tune2fs", "getent", "groupadd", "useradd", "usermod", "smbpasswd", "chown",
     "systemd-tmpfiles", "raspi-config", "nmcli", "nginx", "testparm", "python3",
 ]
 
@@ -205,15 +221,49 @@ def test_kur_root_degilse_cikar(sahte):
     assert s.returncode != 0
     assert "sudo ile çalıştırın" in s.stdout + s.stderr
     assert "HATA" in s.stderr
+    assert "tmux" in s.stdout
     assert sahte.cagrilar() == []
 
 
-def test_kur_wifi_uzerinden_ssh_reddedilir(sahte):
-    s = sahte.calistir(KUR, SSH_CLIENT="10.42.0.55 51000 22",
-                       SAHTE_SSH_ARAYUZ="wlan0")
+@pytest.mark.parametrize("sunucu,reddedilir", [
+    ("192.168.1.20", True),    # SSH Pi'nin wlan0 adresine bağlanmış
+    ("192.168.1.21", False),   # aynı ağda ama eth0 adresine bağlanmış
+])
+def test_kur_wifi_uzerinden_ssh_reddedilir(sahte, sunucu, reddedilir):
+    s = sahte.calistir(KUR, SSH_CONNECTION=f"192.168.1.5 5000 {sunucu} 22",
+                       SAHTE_WLAN0_IP="192.168.1.20", SAHTE_MOUNTPOINT="1")
     assert s.returncode != 0
-    assert "Ethernet" in s.stderr
+    if reddedilir:
+        assert "Ethernet" in s.stderr
+        assert "ssd-hazirla.sh" not in s.stderr
+    else:
+        assert "Ethernet" not in s.stderr
+        assert "ssd-hazirla.sh" in s.stderr   # koruma geçildi, sonraki denetimde durdu
     assert not any(c.startswith(("apt-get", "nmcli")) for c in sahte.cagrilar())
+
+
+def _sahte_surec(proc, pid, ppid, ortam):
+    d = proc / str(pid)
+    d.mkdir(parents=True)
+    (d / "environ").write_bytes(b"".join(f"{k}={v}".encode() + b"\0"
+                                         for k, v in ortam.items()))
+    (d / "status").write_text(f"Name:\tx\nPPid:\t{ppid}\n")
+
+
+@pytest.mark.parametrize("sunucu,reddedilir", [("192.168.1.20", True),
+                                               ("192.168.1.21", False)])
+def test_kur_ssh_baglantisi_ust_sureclerden_okunur(sahte, tmp_path, sunucu, reddedilir):
+    """sudo SSH_CONNECTION'ı siler; üst süreçlerin ortamından bulunmalı."""
+    proc = tmp_path / "proc"
+    _sahte_surec(proc, 300, 200, {"SUDO_USER": "pi"})            # sudo'lu kur.sh
+    _sahte_surec(proc, 200, 100, {"USER": "root"})               # sudo
+    _sahte_surec(proc, 100, 1, {"SSH_CONNECTION": f"192.168.1.5 5000 {sunucu} 22",
+                                "SSH_CLIENT": "192.168.1.5 5000 22"})  # kullanıcı kabuğu
+    s = sahte.calistir(KUR, KUR_PROC=str(proc), KUR_TEST_PID="300",
+                       SAHTE_WLAN0_IP="192.168.1.20", SAHTE_MOUNTPOINT="1")
+    assert s.returncode != 0
+    assert ("Ethernet" in s.stderr) == reddedilir
+    assert ("ssd-hazirla.sh" in s.stderr) != reddedilir
 
 
 def test_kur_ssd_bagli_degilse_cikar(sahte):
@@ -280,6 +330,7 @@ def test_kur_sahte_ortamda_bastan_sona(sahte):
 
     # Paketler ve Jellyfin deposu
     assert "apt-get install -y nginx kiwix-tools samba ffmpeg smartmontools curl python3" in tum
+    assert any(x.startswith("apt-get install -y nginx") and "tmux" in x.split() for x in c)
     liste = (kok / "etc/apt/sources.list.d/jellyfin.list").read_text()
     assert liste.strip() == ("deb [arch=arm64 signed-by=/etc/apt/keyrings/jellyfin.gpg] "
                              "https://repo.jellyfin.org/debian trixie main")
@@ -290,6 +341,8 @@ def test_kur_sahte_ortamda_bastan_sona(sahte):
     assert "usermod -aG video kutu" in tum
     assert "usermod -aG kutu jellyfin" in tum
     assert "smbpasswd satir=2" in tum
+    assert oct((kok / "srv/kutu").stat().st_mode & 0o7777) == "0o1775"
+    assert f"chown root:kutu {kok}/srv/kutu" in c
     for d in ("filmler", "diziler"):
         assert oct((kok / "srv/kutu" / d).stat().st_mode & 0o7777) == "0o2775"
         assert f"chown kutu:kutu {kok}/srv/kutu/{d}" in tum
@@ -352,7 +405,8 @@ def test_kur_sahte_ortamda_bastan_sona(sahte):
     # USB Wi-Fi
     ev = [x for x in c if x.startswith("nmcli dev wifi connect")]
     assert ev and "EvModem" in ev[0] and "ifname wlan1" in ev[0]
-    assert "nmcli connection modify EvWiFi connection.interface-name wlan1" in tum
+    ev_profiller = [f.read_text().splitlines() for f in nm.glob("ev-*")]
+    assert ev_profiller == [["EvWiFi", "wlan1", "802-11-wireless", "yes"]]
 
     # Son
     assert "Kutu durumu: iyi" in s.stdout
@@ -386,6 +440,30 @@ def test_kur_yeniden_calistirma_degerleri_korur(sahte):
     assert ayar.read_text().count("WIFI_BANT=") == 1
     assert (kok / "etc/samba/smb.conf").read_text().count(
         "include = /etc/samba/aile-kutusu.conf") == 1
+
+
+@pytest.mark.parametrize("basarili", [True, False])
+def test_usb_wifi_eski_profil_yalniz_basarida_silinir(sahte, basarili):
+    kok = sahte.kok
+    _pi_hazirla(kok)
+    nm = sahte.durum / "nm"
+    nm.mkdir()
+    (nm / "ak").write_text("AileKutusu\nwlan0\n802-11-wireless\nyes\n")
+    (nm / "eski").write_text("EvWiFi\nwlan1\n802-11-wireless\nyes\n")
+    (kok / "sys" / "class" / "net" / "wlan1").mkdir(parents=True)
+    (kok / "etc/aile-kutusu").mkdir(parents=True)
+    (kok / "etc/aile-kutusu/ayarlar.conf").write_text("WIFI_ADI='AileKutusu'\nWIFI_BANT='a'\n")
+    girdi = "\n".join(["", "", "", "e", "YeniModem", "yenisifre1"]) + "\n"
+    ek = {} if basarili else {"SAHTE_EV_HATA": "1"}
+    s = sahte.calistir(KUR, girdi=girdi, SAHTE_MOUNTPOINT="0", **ek)
+    assert s.returncode == 0, s.stdout + s.stderr
+    profiller = sorted(f.read_text().splitlines()[0] for f in nm.iterdir())
+    assert profiller == ["AileKutusu", "EvWiFi"]   # geçici profil kalmadı
+    if basarili:
+        assert not (nm / "eski").exists()
+    else:
+        assert (nm / "eski").exists()
+        assert "önceki ev Wi-Fi ayarı korundu" in s.stderr
 
 
 # --- ssd-hazirla.sh ---------------------------------------------------------
@@ -432,7 +510,7 @@ def test_ssd_evet_ile_bicimlendirir_ve_tekrar_calisir(sahte):
     assert s.returncode == 0, s.stdout + s.stderr
     c = sahte.cagrilar()
     assert any(x.startswith("sfdisk") and x.endswith("/dev/sda") for x in c)
-    assert "mkfs.ext4 -F -L KUTU /dev/sda1" in c
+    assert "mkfs.ext4 -F -m 0 -L KUTU /dev/sda1" in c
     satir = ("UUID=1111-2222 /srv/kutu ext4 "
              "defaults,noatime,nofail,x-systemd.device-timeout=10s 0 2")
     fstab = sahte.kok / "etc" / "fstab"
@@ -447,6 +525,7 @@ def test_ssd_evet_ile_bicimlendirir_ve_tekrar_calisir(sahte):
     assert s.returncode == 0, s.stdout + s.stderr
     c = sahte.cagrilar()
     assert not any(x.startswith(("mkfs.ext4", "sfdisk")) for x in c)
+    assert "tune2fs -m 0 /dev/sda1" in c
     assert fstab.read_text().count("/srv/kutu") == 1
 
 

@@ -63,6 +63,22 @@ def test_samba_gecerli(tmp_path):
     assert "/srv/kutu/filmler" in sonuc.stdout
 
 
+def test_samba_smb_conf_sonuna_include(tmp_path):
+    """kur.sh include satırını smb.conf'un sonuna (son bölümün içine) ekler."""
+    testparm = _arac("testparm")
+    (tmp_path / "smb.conf").write_text(
+        "[global]\n   workgroup = WORKGROUP\n   security = user\n\n"
+        "[print$]\n   path = /var/lib/samba/printers\n   browseable = yes\n\n"
+        "# Aile Kutusu paylaşımları (kur.sh)\n"
+        f"include = {SISTEM / 'samba' / 'aile-kutusu.conf'}\n")
+    sonuc = subprocess.run([testparm, "-s", str(tmp_path / "smb.conf")],
+                           capture_output=True, text=True)
+    assert sonuc.returncode == 0, sonuc.stderr
+    assert "[print$]" in sonuc.stdout
+    assert "[Filmler]" in sonuc.stdout and "[Diziler]" in sonuc.stdout
+    assert "/srv/kutu/diziler" in sonuc.stdout
+
+
 def _oku(ad):
     cp = configparser.ConfigParser(strict=False, interpolation=None)
     cp.optionxform = str

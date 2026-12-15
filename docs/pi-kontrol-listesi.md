@@ -5,6 +5,11 @@ Betikler ve sayfalar Pi dışında test edildi; aşağıdakiler ancak gerçek Ra
 **Nasıl:** ne yapacağınızı, **İyi sonuç:** neyi görmeniz gerektiğini anlatır.
 Komutlar Pi'ye SSH ile (Ethernet üzerinden) bağlıyken yazılır.
 
+> **Kurulumu `tmux` içinde çalıştırın.** SSH bağlantısı koparsa kurulum yarıda
+> kalmaz: `sudo apt-get install -y tmux`, sonra `tmux`, içinde `sudo ./kur.sh`.
+> Bağlantı koparsa yeniden SSH ile bağlanıp `tmux attach` yazın; kurulum kaldığı
+> yerden ekranda görünür.
+
 ## 1. Kurulum özeti
 
 - [ ] **Durum özeti temiz**
@@ -17,8 +22,11 @@ Komutlar Pi'ye SSH ile (Ethernet üzerinden) bağlıyken yazılır.
   - İyi sonuç: "SSD yavaş porta takılı", "Adaptör 5 A bildirmiyor", "Güç yetersiz"
     uyarıları yok; `throttled=0x0`.
 - [ ] **Günlükler SD karta yazılmıyor**
-  - Nasıl: `journalctl --header | grep -m1 'File path'`
-  - İyi sonuç: yol `/run/log/journal/...` ile başlıyor (`/var/log/journal` değil).
+  - Nasıl: `systemd-analyze cat-config systemd/journald.conf | grep Storage` ve
+    `ls -d /run/log/journal`
+  - İyi sonuç: Son `Storage=` satırı `Storage=volatile`; `/run/log/journal` klasörü
+    var (günlükler RAM'de tutuluyor). `/var/log/journal` altında kurulumdan önceki
+    eski dosyalar kalmış olabilir; bunlar sorun değildir, yenileri oraya yazılmaz.
 
 ## 2. Wi-Fi ağı
 
@@ -55,7 +63,7 @@ Komutlar Pi'ye SSH ile (Ethernet üzerinden) bağlıyken yazılır.
 - [ ] **Jellyfin verisi SSD'de (SD kartta değil)**
   - Nasıl:
     - `systemctl show jellyfin -p Environment -p EnvironmentFiles`
-    - `sudo tr '\0' '\n' < /proc/$(systemctl show -p MainPID --value jellyfin)/environ | grep JELLYFIN_`
+    - `sudo cat /proc/$(systemctl show -p MainPID --value jellyfin)/environ | tr '\0' '\n' | grep JELLYFIN_`
     - `sudo ls /srv/kutu/jellyfin/veri`
   - İyi sonuç: `EnvironmentFiles=` satırında `/etc/aile-kutusu/jellyfin.env` var
     (`Environment=` satırı yalnızca birim dosyasındaki değerleri gösterir; ortam
@@ -93,6 +101,23 @@ Komutlar Pi'ye SSH ile (Ethernet üzerinden) bağlıyken yazılır.
     kurulumdaki Samba şifresi.
   - İyi sonuç: Klasör açılıyor, dosya kopyalanabiliyor; birkaç dakika içinde film
     Jellyfin'de görünüyor.
+- [ ] **Windows'tan bağlanma**
+  - Nasıl: Wi-Fi'ye bağlı bir Windows bilgisayarda Dosya Gezgini adres çubuğuna
+    `\\10.42.0.1\Filmler`, sonra `\\10.42.0.1\Diziler` yazın; kullanıcı adı `kutu`,
+    şifre kurulumdaki Samba şifresi ("Kimlik bilgilerimi hatırla" işaretlenebilir).
+  - İyi sonuç: İki klasör de açılıyor; içine klasör oluşturulabiliyor, dosya
+    kopyalanıp silinebiliyor. Kullanıcı adı/şifre penceresi tekrar tekrar gelmiyor.
+- [ ] **Mac'ten bağlanma**
+  - Nasıl: Finder → Git → Sunucuya Bağlan (⌘K) → `smb://10.42.0.1/Filmler`, sonra
+    `smb://10.42.0.1/Diziler`; "Kayıtlı Kullanıcı" olarak `kutu` ve Samba şifresi.
+  - İyi sonuç: İki klasör de açılıyor; Finder'dan dosya kopyalanıp siliniyor.
+    Kopyalanan dosyaların yanında `._dosya` adlı artıklar oluşmuyor
+    (`ls -A /srv/kutu/filmler`).
+- [ ] **Samba günlüğünde modül hatası yok**
+  - Nasıl: Windows ve Mac'ten bağlandıktan sonra
+    `journalctl -u smbd -b | grep -iE 'vfs|fruit|catia|streams_xattr|error'`
+  - İyi sonuç: Çıktı boş; özellikle "Failed to load vfs module", "fruit" ya da
+    "streams_xattr" hatası yok.
 
 ## 7. Elektrik kesintisi ve disk
 
