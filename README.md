@@ -70,7 +70,7 @@ kullanmayın: kurulum Wi-Fi'yi yeniden yapılandırır ve bağlantınız kopar.
    Bağlantı koparsa yeniden SSH ile bağlanıp `tmux attach` yazın. Kurulum şunları sorar:
    Wi-Fi adı (varsayılan `AileKutusu`), Wi-Fi bandı (5 GHz için `a`, eski cihazlar için `bg`),
    Wi-Fi şifresi (en az 8 karakter, Türkçe harf kullanmayın), Ağ klasörleri (Samba) şifresi
-   (kullanıcı adı `kutu`), Jellyfin yönetici adı ve şifresi, aile üyelerinin adları
+   (kullanıcı adı `kutu`), Jellyfin yönetici adı (boş bırakırsanız Jellyfin ayarları atlanır; ad yazarsanız şifre zorunludur) ve şifresi, aile üyelerinin adları
    (ör. `Ayşe, Ali`; `Misafir` profili kendiliğinden eklenir). USB Wi-Fi takılıysa ev Wi-Fi'si de sorulur.
 6. **Arşivleri indirin.** Saatler sürebilir; kesilirse aynı komutla kaldığı yerden devam eder.
 

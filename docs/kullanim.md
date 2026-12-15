@@ -1,13 +1,13 @@
 # Aile Kutusu Kullanım Rehberi
 
 Aile Kutusu internet olmadan da çalışır. Bilgi okur, film izler, oyun oynarsınız.
-Bu rehberde bilgisayar bilgisi gerekmez.
+Telefonda kullanmak için bilgisayar bilgisi gerekmez. Bilgisayardan film eklemek biraz daha ayrıntılıdır; adım adım anlatıldı.
 
 ## 1. Wi-Fi'ye bağlanma
 
 1. Telefonunuzun Wi-Fi listesini açın.
 2. Kutunun adını seçin (genelde **AileKutusu**).
-3. Kutunun Wi-Fi şifresini yazın.
+3. Kutunun Wi-Fi şifresini yazın. Şifreyi bilmiyorsanız kutuyu kuran kişiye sorun.
 
 Kutu açıldıktan yaklaşık 1 dakika sonra ağ görünür. Bu ağda internet olmayabilir. Sorun değil;
 kutunun içindekiler yine de çalışır.
@@ -21,13 +21,15 @@ Açılmazsa şunu deneyin: **http://10.42.0.1**
 Ana sayfada şunlar var:
 
 - **Bilgi:** Vikipedi ve başka arşivler.
-- **Filmler ve Diziler.**
-- **Oyunlar:** Sudoku, Üçle Patlat, Hafıza Kartları, Adam Asmaca.
-- **Kutu durumu:** Boş yer ve uyarılar. Kırmızı bir uyarı görürseniz kutuyu kuran kişiye söyleyin.
+- **Filmler ve Diziler:** **Filmleri aç** düğmesi.
+- **Oyunlar:** **Oyunları aç** kartı. İçinde Sudoku, Üçle Patlat, Hafıza Kartları, Adam Asmaca.
+- **Kutu Durumu:** Boş yer ve uyarılar. Sayfanın üstünde bir uyarı kutusu çıkarsa kutuyu kuran kişiye söyleyin.
+
+Başka bir sayfadayken ana sayfaya dönmek için **← Ana sayfa** yazısına dokunun (oyunlarda sol üstte). Olmazsa tarayıcıya yeniden `kutu.lan` yazın.
 
 ## 3. Vikipedi'de arama
 
-1. Ana sayfada **Bilgi** bölümünden Vikipedi'ye dokunun.
+1. Ana sayfada **Bilgi** bölümündeki Vikipedi kartına dokunun. Kart görünmezse **Tüm arşivler**'e dokunun.
 2. Üstteki arama kutusuna aradığınız sözü yazın, örneğin `Ankara`.
 3. Çıkan listeden bir yazıya dokunun.
 
@@ -35,7 +37,7 @@ Türkçe ve İngilizce Vikipedi var. Başka arşivlerde tamir, ilk yardım ve ha
 
 ## 4. Film ve dizi izleme
 
-1. Ana sayfada **Filmler ve Diziler**'e dokunun.
+1. Ana sayfada **Filmleri aç** düğmesine dokunun.
 2. Kendi adınızı seçin. Şifre sorarsa boş bırakın (şifresiz profiller var). Adınız yoksa **Misafir**'i seçin.
 3. Bir afişe dokunun, sonra oynat düğmesine basın.
 
@@ -44,7 +46,7 @@ Kendi profilinizi seçerseniz, izlediğiniz yerden devam edebilirsiniz. Her kiş
 
 ## 5. Oyunlar
 
-Ana sayfada **Oyunlar**'a dokunun. Dört oyun var:
+Ana sayfada **Oyunları aç** kartına dokunun. Dört oyun var:
 
 - **Sudoku**
 - **Üçle Patlat**
@@ -81,7 +83,7 @@ Her seferinde şunlar sorulur:
 5. Videoyu bilgisayarınızdan bu pencereye sürükleyip bırakın.
 6. Kopyalama bitene kadar bekleyin.
 
-Kopyalama bitince birkaç dakika bekleyin; film Jellyfin'de kendiliğinden görünür. Bazı videolar
+Kopyalama bitince birkaç dakika bekleyin; film **Filmler ve Diziler** bölümünde kendiliğinden görünür. Bazı videolar
 önce kutuda otomatik hazırlanır. Bu uzun sürebilir (iki saatlik film yaklaşık iki saat). Kutu bunu
 kendi yapar, siz bir şey yapmayın.
 
@@ -113,6 +115,6 @@ Yalnız `.srt` altyazı kullanın.
 
 ## 9. Kutuyu kapatma
 
-Kutuyu **kapatarak** söndürmek en iyisidir. Kutuyu kuran kişi ona bağlanıp `sudo poweroff` yazar.
-Elektrik aniden kesilirse kutu bozulmaz, ama kapatarak sönmek daha güvenlidir.
-Işıklar sönünce fişi çekebilirsiniz.
+Kutuyu **düzgünce kapatarak** söndürmek en iyisidir. Bunun için kutuyu kuran kişiden kapatmasını isteyin.
+Elektrik kesilirse genellikle bir şey olmaz, ama dosyalar bazen zarar görebilir. Bu yüzden önce kapatın.
+Kutunun ışıkları sönünce fişi çekebilirsiniz.
