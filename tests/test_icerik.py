@@ -37,6 +37,28 @@ def test_listeyi_oku():
     ]
 
 
+def test_icerik_listesi_video_rehberler():
+    yol = Path(__file__).parent.parent / "config" / "icerik.conf"
+    satirlar = listeyi_oku(yol.read_text(encoding="utf-8"))
+    cift = {(s.klasor, s.onek) for s in satirlar}
+    beklenen = {
+        ("videos", "canadian-prepper_en_bugoutconcepts"),
+        ("videos", "canadian-prepper_en_preppingfood"),
+        ("videos", "canadian-prepper_en_winterprepping"),
+        ("videos", "urban-prepper_en_all"),
+        ("other", "trueprepper.com_en_all"),
+        ("ted", "ted_mul_natural-disaster"),
+        ("ted", "ted_mul_water"),
+        ("ted", "ted_mul_health"),
+        ("ted", "ted_mul_food"),
+        ("other", "crashcourse_en_all"),
+        ("wikipedia", "wikipedia_en_knots_maxi"),
+        ("other", "scoutwiki.org_en_all_maxi"),
+    }
+    assert beklenen <= cift
+    assert "# --- Video rehberler / Video tutorials ---" in yol.read_text(encoding="utf-8")
+
+
 def test_katalogdan_en_yeni():
     s = katalogdan_bul(KATALOG, "wikipedia_tr_all_maxi")
     assert s is not None

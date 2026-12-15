@@ -95,7 +95,8 @@ case $ad in
     if [ "$*" = "restart jellyfin" ]; then
       if [ -f "$KUR_KOK/etc/aile-kutusu/jellyfin.env" ] \
          && [ -d "$KUR_KOK/srv/kutu/jellyfin/veri" ] \
-         && [ -d "$KUR_KOK/srv/kutu/jellyfin/onbellek" ]; then
+         && [ -d "$KUR_KOK/srv/kutu/jellyfin/onbellek" ] \
+         && [ -d "$KUR_KOK/srv/kutu/jellyfin/gunluk" ]; then
         echo "jellyfin-yeniden: env hazir" >> "$SAHTE_KAYIT"
       else
         echo "jellyfin-yeniden: env YOK" >> "$SAHTE_KAYIT"
@@ -343,7 +344,7 @@ def test_kur_sahte_ortamda_bastan_sona(sahte):
     assert "smbpasswd satir=2" in tum
     assert oct((kok / "srv/kutu").stat().st_mode & 0o7777) == "0o1775"
     assert f"chown root:kutu {kok}/srv/kutu" in c
-    for d in ("filmler", "diziler"):
+    for d in ("filmler", "diziler", "rehberler"):
         assert oct((kok / "srv/kutu" / d).stat().st_mode & 0o7777) == "0o2775"
         assert f"chown kutu:kutu {kok}/srv/kutu/{d}" in tum
 
@@ -515,7 +516,7 @@ def test_ssd_evet_ile_bicimlendirir_ve_tekrar_calisir(sahte):
              "defaults,noatime,nofail,x-systemd.device-timeout=10s 0 2")
     fstab = sahte.kok / "etc" / "fstab"
     assert fstab.read_text().splitlines() == ["proc /proc proc defaults 0 0", satir]
-    for d in ("zim", "filmler", "diziler", "jellyfin"):
+    for d in ("zim", "filmler", "diziler", "rehberler", "jellyfin"):
         assert (sahte.kok / "srv/kutu" / d).is_dir()
 
     # İkinci çalıştırma: disk zaten KUTU etiketli ext4 → onay sorulmaz, biçimlendirilmez.

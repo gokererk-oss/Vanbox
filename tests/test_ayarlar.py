@@ -21,6 +21,7 @@ def test_dosyadan_okur(tmp_path):
     assert a.zim == Path("/tmp/x/zim")
     assert a.filmler == Path("/tmp/x/filmler")
     assert a.diziler == Path("/tmp/x/diziler")
+    assert a.rehberler == Path("/tmp/x/rehberler")
     assert a.wifi_adi == "Ev"
     assert a.zim_yedek_gb == 9
 

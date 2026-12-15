@@ -140,12 +140,15 @@ def kullanicilari_ayarla(ist: Istemci, adlar: list[str],
         ist.istek("POST", f"/Users/{kid}/Policy", politika)
 
 
-def kutuphaneleri_ayarla(ist: Istemci, filmler: Path, diziler: Path) -> None:
+def kutuphaneleri_ayarla(ist: Istemci, filmler: Path, diziler: Path,
+                         rehberler: Path) -> None:
     var = {k.get("Name") for k in ist.istek("GET", "/Library/VirtualFolders") or []}
-    for ad, tur, yol in (("Filmler", "movies", filmler), ("Diziler", "tvshows", diziler)):
+    kutuphaneler = (("Filmler", "movies", filmler), ("Diziler", "tvshows", diziler),
+                    ("Rehberler", "homevideos", rehberler))
+    for ad, tur, yol in kutuphaneler:
         if ad not in var and not Path(yol).is_dir():
             raise JellyfinHatasi(0, f"{ad} klasörü bulunamadı: {yol}")
-    for ad, tur, yol in (("Filmler", "movies", filmler), ("Diziler", "tvshows", diziler)):
+    for ad, tur, yol in kutuphaneler:
         if ad in var:
             continue
         ist.istek("POST", "/Library/VirtualFolders", {"LibraryOptions": {
@@ -224,8 +227,8 @@ def _kur(args: argparse.Namespace, bekleme: float) -> int:
         ist = Istemci(url, giris(url, args.yonetici, sifre))
         print("Kullanıcılar ve oynatma politikaları ayarlanıyor...")
         kullanicilari_ayarla(ist, aile, args.yonetici)
-        print("Filmler ve Diziler kütüphaneleri ayarlanıyor...")
-        kutuphaneleri_ayarla(ist, a.filmler, a.diziler)
+        print("Filmler, Diziler ve Rehberler kütüphaneleri ayarlanıyor...")
+        kutuphaneleri_ayarla(ist, a.filmler, a.diziler, a.rehberler)
         print("API anahtarı hazırlanıyor...")
         _anahtari_yaz(Path(a.jellyfin_anahtar), api_anahtari(ist))
         print("Temel adres (/jellyfin) ayarlanıyor...")

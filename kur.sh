@@ -330,14 +330,15 @@ kullanici() {
   chown root:kutu "$K$KOK"
   chmod 1775 "$K$KOK"
   mkdir -p "$K$KOK/zim"
-  for d in filmler diziler; do
+  for d in filmler diziler rehberler; do
     mkdir -p "$K$KOK/$d"
     chown kutu:kutu "$K$KOK/$d"
     chmod 2775 "$K$KOK/$d"
   done
   # Jellyfin verisi SD kart yerine SSD'de.
-  mkdir -p "$K$KOK/jellyfin/veri" "$K$KOK/jellyfin/onbellek"
-  chown jellyfin:jellyfin "$K$KOK/jellyfin" "$K$KOK/jellyfin/veri" "$K$KOK/jellyfin/onbellek"
+  mkdir -p "$K$KOK/jellyfin/veri" "$K$KOK/jellyfin/onbellek" "$K$KOK/jellyfin/gunluk"
+  chown jellyfin:jellyfin "$K$KOK/jellyfin" "$K$KOK/jellyfin/veri" "$K$KOK/jellyfin/onbellek" \
+    "$K$KOK/jellyfin/gunluk"
 }
 
 ayarlari_yaz() {
@@ -495,9 +496,9 @@ servisler() {
 }
 
 jellyfin() {
-  adim "Jellyfin (filmler ve diziler)"
+  adim "Jellyfin (filmler, diziler ve rehberler)"
   local rc=0 anahtar=$K$AYAR_DIZINI/jellyfin.key
-  # Ortam dosyası (veri/önbellek SSD'de) ve klasörler önceki adımlarda hazırlandı.
+  # Ortam dosyası (veri/önbellek/günlük SSD'de) ve klasörler önceki adımlarda hazırlandı.
   systemctl daemon-reload
   systemctl enable jellyfin
   systemctl restart jellyfin
@@ -577,7 +578,7 @@ son() {
   printf '  Wi-Fi ağı:      %s (%s)\n' "$WIFI_ADI" "$(bant_adi "$WIFI_BANT")"
   printf '  Ana sayfa:      http://kutu.lan  (ya da http://%s)\n' "$HOTSPOT_IP"
   printf '  Vikipedi:       http://kutu.lan/wiki/\n'
-  printf '  Filmler/diziler: http://kutu.lan/jellyfin/\n'
+  printf '  Filmler/diziler/rehberler: http://kutu.lan/jellyfin/\n'
   printf '  Ağ klasörleri:  \\\\%s\\Filmler ve \\\\%s\\Diziler (Windows), smb://%s/Filmler (Mac), kullanıcı: kutu\n' \
     "$HOTSPOT_IP" "$HOTSPOT_IP" "$HOTSPOT_IP"
   echo

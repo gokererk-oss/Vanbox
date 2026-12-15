@@ -32,6 +32,10 @@ class Ayarlar:
         return self.kok / "diziler"
 
     @property
+    def rehberler(self) -> Path:
+        return self.kok / "rehberler"
+
+    @property
     def video_durum(self) -> Path:
         return self.kok / ".video-durum.json"
 

@@ -63,6 +63,18 @@ def test_samba_gecerli(tmp_path):
     assert "/srv/kutu/filmler" in sonuc.stdout
 
 
+def test_samba_rehberler(tmp_path):
+    testparm = _arac("testparm")
+    (tmp_path / "smb.conf").write_text(
+        "[global]\n   workgroup = WORKGROUP\n   security = user\n"
+        f"   include = {SISTEM / 'samba' / 'aile-kutusu.conf'}\n")
+    sonuc = subprocess.run([testparm, "-s", str(tmp_path / "smb.conf")],
+                           capture_output=True, text=True)
+    assert sonuc.returncode == 0, sonuc.stderr
+    assert "[Rehberler]" in sonuc.stdout
+    assert "/srv/kutu/rehberler" in sonuc.stdout
+
+
 def test_samba_smb_conf_sonuna_include(tmp_path):
     """kur.sh include satırını smb.conf'un sonuna (son bölümün içine) ekler."""
     testparm = _arac("testparm")
@@ -120,7 +132,8 @@ def test_jellyfin_dropin():
     assert not cp.has_option("Service", "Environment")
     env = (SISTEM / "jellyfin" / "jellyfin.env").read_text().splitlines()
     assert env == ["JELLYFIN_DATA_DIR=/srv/kutu/jellyfin/veri",
-                   "JELLYFIN_CACHE_DIR=/srv/kutu/jellyfin/onbellek"]
+                   "JELLYFIN_CACHE_DIR=/srv/kutu/jellyfin/onbellek",
+                   "JELLYFIN_LOG_DIR=/srv/kutu/jellyfin/gunluk"]
 
 
 def test_nginx_yonlendirme_ve_proxy():
@@ -139,9 +152,9 @@ def test_kiwix_yeniden_deneme():
 
 def test_samba_fruit_ayarlari():
     metin = (SISTEM / "samba" / "aile-kutusu.conf").read_text()
-    assert metin.count("vfs objects = catia fruit streams_xattr") == 2
-    assert metin.count("fruit:nfs_aces = no") == 2
-    assert metin.count("fruit:delete_empty_adfiles = yes") == 2
+    assert metin.count("vfs objects = catia fruit streams_xattr") == 3
+    assert metin.count("fruit:nfs_aces = no") == 3
+    assert metin.count("fruit:delete_empty_adfiles = yes") == 3
 
 
 def test_diger_dosyalar():

@@ -142,7 +142,7 @@ def _jellyfin_yenile(a: Ayarlar) -> bool:
 
 def adaylar(a: Ayarlar) -> list[Path]:
     sonuc: list[Path] = []
-    for kok in (a.filmler, a.diziler):
+    for kok in (a.filmler, a.diziler, a.rehberler):
         for dizin, alt, dosyalar in os.walk(kok):
             alt[:] = sorted(d for d in alt if not d.startswith("."))
             for ad in sorted(dosyalar):
@@ -202,7 +202,7 @@ def _ayni_mi(yol: Path, k: dict) -> bool:
 
 def _eski_gecicileri_sil(a: Ayarlar) -> None:
     """Kilit tutulduğu için çalışan ffmpeg yoktur; kalan geçiciler artıktır."""
-    for kok in (a.filmler, a.diziler):
+    for kok in (a.filmler, a.diziler, a.rehberler):
         for dizin, _, dosyalar in os.walk(kok):
             for ad in dosyalar:
                 if ".kutu-tmp." in ad:

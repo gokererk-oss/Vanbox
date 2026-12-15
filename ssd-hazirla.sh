@@ -13,7 +13,7 @@ K=${K%/}
 BAGLAMA=/srv/kutu
 ETIKET=KUTU
 SECENEKLER=defaults,noatime,nofail,x-systemd.device-timeout=10s
-KLASORLER=(zim filmler diziler jellyfin)
+KLASORLER=(zim filmler diziler rehberler jellyfin)
 
 hata() {
   printf 'HATA: %s\n' "$*" >&2

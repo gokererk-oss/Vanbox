@@ -69,11 +69,18 @@ Komutlar Pi'ye SSH ile (Ethernet üzerinden) bağlıyken yazılır.
     (`Environment=` satırı yalnızca birim dosyasındaki değerleri gösterir; ortam
     dosyasındakileri göstermez). Çalışan süreçte
     `JELLYFIN_DATA_DIR=/srv/kutu/jellyfin/veri` ve
-    `JELLYFIN_CACHE_DIR=/srv/kutu/jellyfin/onbellek` yazıyor.
+    `JELLYFIN_CACHE_DIR=/srv/kutu/jellyfin/onbellek` ve
+    `JELLYFIN_LOG_DIR=/srv/kutu/jellyfin/gunluk` yazıyor.
     `/srv/kutu/jellyfin/veri` içinde `data`, `metadata` gibi klasörler var.
 - [ ] **Kütüphaneler**
   - Nasıl: Yönetici olarak Pano → Kütüphaneler.
-  - İyi sonuç: `Filmler` (`/srv/kutu/filmler`) ve `Diziler` (`/srv/kutu/diziler`) var.
+  - İyi sonuç: `Filmler` (`/srv/kutu/filmler`), `Diziler` (`/srv/kutu/diziler`) ve
+    `Rehberler` (`/srv/kutu/rehberler`) var.
+- [ ] **Rehberler rafı görünüyor mu**
+  - Nasıl: Bilgisayardan `\\kutu.lan\Rehberler` paylaşımına kısa bir video (ör. bir düğüm
+    bağlama klibi) kopyalayın; Jellyfin ana sayfasında `Rehberler` rafına bakın.
+  - İyi sonuç: Paylaşım açılıyor, video birkaç dakika içinde `Rehberler` rafında
+    görünüyor ve oynuyor (H.264 değilse önce otomatik dönüştürülür).
 - [ ] **H.264 film doğrudan oynuyor**
   - Nasıl: H.264 bir filmi telefonda/bilgisayarda oynatın; oynatıcıda ayarlar (⚙) →
     "Oynatma bilgisi" (*Playback Info*).

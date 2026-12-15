@@ -195,11 +195,26 @@ def test_gizli_ve_gecici_dosyalar_atlanir(ayarlar):
     assert sorted(video.adaylar(ayarlar)) == sorted([gecerli, ayarlar.filmler / "gercek.mp4"])
 
 
+def test_rehberler_taranir(ayarlar, ornek_video):
+    s = Sahte()
+    kaynak = ornek_video("dugum.mp4", boyut="320x240", kodek="libx265")
+    ayarlar.rehberler.mkdir(parents=True)
+    shutil.move(str(kaynak), ayarlar.rehberler / "dugum.mp4")
+    eski = ayarlar.rehberler / ".x.kutu-tmp.mkv"
+    eski.write_bytes(b"x")
+    s.olgun_tara(ayarlar)
+    assert not eski.exists()
+    assert not (ayarlar.rehberler / "dugum.mp4").exists()
+    assert video.incele(ayarlar.rehberler / "dugum.mkv").kodek == "h264"
+    assert durum(ayarlar)["rehberler/dugum.mkv"]["durum"] == "hazir"
+
+
 def test_klasorler_yoksa_olusturulmaz(ayarlar):
     s = Sahte()
     sonuc = s.tara(ayarlar)
     assert sonuc["bekleyen"] == 0
     assert not ayarlar.filmler.exists() and not ayarlar.diziler.exists()
+    assert not ayarlar.rehberler.exists()
 
 
 def test_silinen_dosya_kaydi_kalkar(ayarlar, ornek_video):

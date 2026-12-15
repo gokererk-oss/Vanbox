@@ -115,14 +115,14 @@ def test_kullanicilar_ikinci_kez_tekrar_olusmaz(sahte):
 
 def test_kutuphaneler_bir_kez(sahte, tmp_path):
     ist = jellyfin.Istemci(sahte.url)
-    f, d = tmp_path / "filmler", tmp_path / "diziler"
-    f.mkdir()
-    d.mkdir()
-    jellyfin.kutuphaneleri_ayarla(ist, f, d)
-    jellyfin.kutuphaneleri_ayarla(ist, f, d)
+    f, d, r = tmp_path / "filmler", tmp_path / "diziler", tmp_path / "rehberler"
+    for k in (f, d, r):
+        k.mkdir()
+    jellyfin.kutuphaneleri_ayarla(ist, f, d, r)
+    jellyfin.kutuphaneleri_ayarla(ist, f, d, r)
     posts = [i for i in sahte.istekler
              if i["yontem"] == "POST" and i["yol"] == "/Library/VirtualFolders"]
-    assert len(posts) == 2
+    assert len(posts) == 3
     assert posts[0]["sorgu"] == {"name": "Filmler", "collectionType": "movies",
                                  "refreshLibrary": "false"}
     assert posts[0]["govde"] == {"LibraryOptions": {
@@ -130,6 +130,9 @@ def test_kutuphaneler_bir_kez(sahte, tmp_path):
         "PreferredMetadataLanguage": "tr", "MetadataCountryCode": "TR"}}
     assert posts[1]["sorgu"]["name"] == "Diziler"
     assert posts[1]["sorgu"]["collectionType"] == "tvshows"
+    assert posts[2]["sorgu"]["name"] == "Rehberler"
+    assert posts[2]["sorgu"]["collectionType"] == "homevideos"
+    assert posts[2]["govde"]["LibraryOptions"]["PathInfos"] == [{"Path": str(r)}]
 
 
 def test_api_anahtari_yeniden_kullanilir(sahte):
@@ -181,6 +184,7 @@ def test_yenile_hata_yutulur(tmp_path):
 def kur_ortami(tmp_path, monkeypatch):
     (tmp_path / "filmler").mkdir()
     (tmp_path / "diziler").mkdir()
+    (tmp_path / "rehberler").mkdir()
     anahtar = tmp_path / "alt" / "jellyfin.key"
     a = Ayarlar(kok=tmp_path, calisma=tmp_path, jellyfin_anahtar=anahtar)
     monkeypatch.setattr(jellyfin.ayarlar, "yukle", lambda *x, **k: a)
@@ -198,7 +202,7 @@ def test_kur_uctan_uca(sahte, kur_ortami, capsys):
     adlar = sorted(k["Name"] for k in sahte.kullanicilar.values())
     assert adlar == ["Ali", "Ayşe", "Misafir", "baba"]
     assert sahte.kullanicilar["id1"]["Policy"]["IsAdministrator"] is True
-    assert sorted(f["Name"] for f in sahte.klasorler) == ["Diziler", "Filmler"]
+    assert sorted(f["Name"] for f in sahte.klasorler) == ["Diziler", "Filmler", "Rehberler"]
     assert "Jellyfin" in capsys.readouterr().out
     assert jellyfin.main(["kur", "--url", sahte.url, "--yonetici", "baba"],
                          bekleme=5) == 0
@@ -215,7 +219,7 @@ def test_kur_ikinci_calistirma_base_url_yonlendirmesi(kur_ortami):
         assert not [i for i in yeni if i["yol"].startswith("/Startup/")
                     or i["yol"].endswith("/Startup/Complete")]
         assert len(s.kullanicilar) == 3
-        assert len(s.klasorler) == 2
+        assert len(s.klasorler) == 3
         assert len(s.anahtarlar) == 1
         assert not [i for i in yeni if i["yontem"] == "POST"
                     and i["yol"].endswith(("/Users/New", "/VirtualFolders", "/Auth/Keys"))]
@@ -246,9 +250,10 @@ def test_sihirbaz_dict_olmayan_yanit_hata():
 
 def test_kutuphane_yolu_yoksa_hata_ve_yarim_kalmaz(sahte, tmp_path):
     (tmp_path / "filmler").mkdir()
+    (tmp_path / "diziler").mkdir()
     with pytest.raises(jellyfin.JellyfinHatasi, match="bulunamadı"):
         jellyfin.kutuphaneleri_ayarla(jellyfin.Istemci(sahte.url), tmp_path / "filmler",
-                                      tmp_path / "yok")
+                                      tmp_path / "diziler", tmp_path / "yok")
     assert sahte.klasorler == []
 
 
