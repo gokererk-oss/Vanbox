@@ -121,6 +121,7 @@ test('hızlı bilgi kartları yüklü kitaplara göre', async () => {
     ['ifixit', '/wiki/content/ifixit_tr_all_2026-09', 'iFixit – Türkçe'],
     ['afet', '/wiki/content/zimgit-post-disaster_en_2024-05', 'Afet Rehberi İngilizce'],
     ['ilk-yardim', '/wiki/content/mdwiki_en_all_maxi_2026-10', 'İlk Yardım İngilizce'],
+    ['harita', '/harita/', 'Harita – Türkiye'],
     ['', '/wiki/', 'Tüm arşivler'],
   ]);
   await s.kapat();
@@ -169,6 +170,34 @@ test('durum gelmeden ve gelmezse yalnız "Tüm arşivler"', async () => {
   }
   const s = await ac(null);
   assert.deepEqual(await bilgiKartlari(s), [['', '/wiki/', 'Tüm arşivler']]);
+  await s.kapat();
+});
+
+test('Harita kartı yalnız harita indirildiyse', async () => {
+  let s = await ac('durum-vanbox.json');
+  const kart = s.locator('#kitaplar [data-kart="harita"]');
+  assert.ok(await kart.isVisible());
+  assert.equal(await kart.getAttribute('href'), '/harita/');
+  assert.equal(await kart.locator('use').first().getAttribute('href'), '#i-map');
+  const simge = await kart.locator('svg').first().boundingBox();
+  assert.ok(simge.width >= 22 && simge.width <= 30, `simge ${simge.width}`);
+  await s.kapat();
+  // harita alanı yok / var değil / durum alınamadı → gizli
+  s = await ac('durum-ornek.json');
+  assert.ok(!(await s.locator('#kitaplar [data-kart="harita"]').isVisible()));
+  await s.kapat();
+  const d = JSON.parse(fs.readFileSync(path.join(burasi, 'durum-vanbox.json'), 'utf8'));
+  d.harita = { var: false, tarih: null };
+  fs.writeFileSync(path.join(burasi, '.gecici-harita.json'), JSON.stringify(d));
+  try {
+    s = await ac('.gecici-harita.json');
+    assert.ok(!(await s.locator('#kitaplar [data-kart="harita"]').isVisible()));
+    await s.kapat();
+  } finally {
+    fs.unlinkSync(path.join(burasi, '.gecici-harita.json'));
+  }
+  s = await ac(null);
+  assert.ok(!(await s.locator('#kitaplar [data-kart="harita"]').isVisible()));
   await s.kapat();
 });
 

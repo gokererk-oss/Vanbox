@@ -33,7 +33,8 @@ def test_readme_icerik_listesi_varsayilan():
 
 def test_readme_komutlari_gercek():
     betikler = set(re.findall(r"sudo \./([\w.-]+)", README))
-    assert {"kur.sh", "ssd-hazirla.sh", "icerik-indir.sh", "durum.sh"} <= betikler
+    assert {"kur.sh", "ssd-hazirla.sh", "icerik-indir.sh", "harita-indir.sh",
+            "durum.sh"} <= betikler
     for ad in betikler:
         assert (DEPO / ad).is_file(), f"README'de geçen {ad} depoda yok"
 
@@ -55,22 +56,49 @@ def test_kullanim_paylasimlar_ve_oyunlar():
 def test_kullanim_dokunulacak_yazilar_sayfalarda_var():
     sayfalar = "".join(
         p.read_text(encoding="utf-8")
-        for p in [DEPO / "www" / "index.html", *(DEPO / "www" / "oyunlar").glob("*.html")]
+        for p in [DEPO / "www" / "index.html", DEPO / "www" / "harita" / "index.html",
+                  *(DEPO / "www" / "oyunlar").glob("*.html")]
     )
     # Kalın yazılar: ekrandaki gerçek yazılar sayfalarda geçmeli; geri kalanı
     # işletim sistemi menüleri, ağ paylaşımı adları ve kişi/profil adlarıdır.
     ekran = {"Filmler ve Diziler", "Rehberler", "Vikipedi – Türkçe", "Tüm arşivler",
-             "Kutu Durumu", "← Ana sayfa", "Bilgi", "Oyunlar", "Tek renk"}
+             "Kutu Durumu", "← Ana sayfa", "Bilgi", "Oyunlar", "Tek renk",
+             "Harita – Türkiye"}
     disaridan = {"Windows", "Mac", "Kayıtlı Kullanıcı", "Sunucuya Bağlan", "Git",
                  "Bağlan", "Tamam", "Enter", "Windows tuşu + E", "⌘ K", "Misafir",
                  "Filmler", "Diziler", "VanBox", "http://kutu.lan",
                  "http://10.42.0.1", "üç ağ klasörü", "Kutu yedek değildir.",
                  "Afişler için internet", "Yer sınırlıdır.", "Altyazı",
                  "Kullanıcı adı", "Şifre", "Sudoku", "Üçle Patlat",
-                 "Hafıza Kartları", "Adam Asmaca", "düzgünce kapatarak"}
+                 "Hafıza Kartları", "Adam Asmaca", "düzgünce kapatarak",
+                 # Organic Maps: uygulama mağazası ve uygulamanın kendi ekranları
+                 "Google Play", "App Store", "Yükle", "Al", "Türkiye",
+                 "sizin nerede olduğunuzu göstermez", "evdeyken, internet varken"}
     kalinlar = {k.rstrip(":") for k in re.findall(r"\*\*([^*]+)\*\*", KULLANIM)}
     for ad in ekran:
         assert ad in kalinlar, f"{ad} kullanim.md içinde kalın değil"
         assert ad in sayfalar, f"{ad} sayfalarda yok"
     bilinmeyen = kalinlar - ekran - disaridan
     assert not bilinmeyen, f"Sınıflandırılmamış kalın yazılar: {bilinmeyen}"
+
+
+def test_readme_harita_adimi():
+    bolum = README[README.index("Arşivleri indirin"):]
+    assert "sudo ./harita-indir.sh" in bolum[:1500]
+    assert "1,6 GB" in README
+    assert "tmux" in bolum[:1500]
+
+
+def test_kullanim_harita_ve_organic_maps():
+    basliklar = re.findall(r"^#+ .*$", KULLANIM, flags=re.M)
+    assert any("Harita" in b for b in basliklar)
+    assert any("Organic Maps" in b for b in basliklar)
+    harita = KULLANIM[KULLANIM.index("Harita"):]
+    assert "iki parmak" in harita
+    assert "Google Play" in KULLANIM and "App Store" in KULLANIM
+    assert "internet" in KULLANIM[KULLANIM.index("Organic Maps"):]
+
+
+def test_kontrol_listesi_harita():
+    assert "sudo ./harita-indir.sh" in KONTROL
+    assert "http://kutu.lan/harita/" in KONTROL

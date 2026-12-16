@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Harita · VanBox</title>
+<meta name="theme-color" content="#074753">
+<script>try{var t=localStorage.getItem('vanbox:tema');if(t==='acik'||t==='koyu')document.documentElement.setAttribute('data-tema',t)}catch(e){}</script>
+<link rel="icon" href="/marka/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/marka/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/marka/app-icon-180.png" sizes="180x180">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/stil.css">
+<link rel="stylesheet" href="/harita/kutuphane/maplibre-gl.css">
+<link rel="stylesheet" href="/harita/harita.css">
+</head>
+<body>
+<header class="harita-ust">
+  <a class="harita-marka" href="/">
+    <img class="logo logo-acik" src="/marka/logo-horizontal.svg" alt="VanBox" width="132" height="40">
+    <img class="logo logo-koyu" src="/marka/logo-white.svg" alt="VanBox" width="132" height="40">
+  </a>
+  <nav class="gezinme" aria-label="Gezinme">
+    <a href="/">← Ana sayfa</a>
+  </nav>
+  <button id="tema-dugmesi" class="tema-dugmesi" type="button" aria-label="Koyu tema" title="Koyu tema">
+    <svg class="ikon ay" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/></g></svg>
+    <svg class="ikon gunes" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></g></svg>
+  </button>
+</header>
+<main class="harita-alani">
+  <h1 class="gizli">Türkiye haritası</h1>
+  <div id="harita" class="harita" role="region" aria-label="Türkiye haritası"></div>
+  <div id="harita-mesaj" class="harita-mesaj" role="status" hidden>
+    <svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20V6.5Z"/><path d="M9 4v13.5m6-11V20"/></g></svg>
+    <p><strong id="harita-mesaj-baslik">Harita henüz indirilmedi.</strong></p>
+    <p id="harita-mesaj-ayrinti">Kutuyu kuran kişi haritayı indirince burada görünür.</p>
+  </div>
+</main>
+<p class="harita-not">Konum için telefonda Organic Maps kullanın.</p>
+<script src="/harita/kutuphane/pmtiles.js"></script>
+<script src="/harita/kutuphane/basemaps.js"></script>
+<script src="/tema.js"></script>
+<script type="module" src="/harita/harita.js"></script>
+</body>
+</html>

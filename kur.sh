@@ -356,6 +356,10 @@ kullanici() {
     chown kutu:kutu "$K$KOK/$d"
     chmod 2775 "$K$KOK/$d"
   done
+  # Çevrimdışı harita: harita-indir.sh (root) yazar, nginx okur.
+  mkdir -p "$K$KOK/harita"
+  chown root:kutu "$K$KOK/harita"
+  chmod 0755 "$K$KOK/harita"
   # Jellyfin verisi SD kart yerine SSD'de.
   mkdir -p "$K$KOK/jellyfin/veri" "$K$KOK/jellyfin/onbellek" "$K$KOK/jellyfin/gunluk"
   chown jellyfin:jellyfin "$K$KOK/jellyfin" "$K$KOK/jellyfin/veri" "$K$KOK/jellyfin/onbellek" \
@@ -600,10 +604,12 @@ son() {
   printf '  Ana sayfa:      http://kutu.lan  (ya da http://%s)\n' "$HOTSPOT_IP"
   printf '  Vikipedi:       http://kutu.lan/wiki/\n'
   printf '  Filmler/diziler/rehberler: http://kutu.lan/jellyfin/\n'
+  printf '  Türkiye haritası: http://kutu.lan/harita/\n'
   printf '  Ağ klasörleri:  \\\\%s\\Filmler, \\\\%s\\Diziler ve \\\\%s\\Rehberler (Windows), smb://%s/Filmler (Mac), kullanıcı: kutu\n' \
     "$HOTSPOT_IP" "$HOTSPOT_IP" "$HOTSPOT_IP" "$HOTSPOT_IP"
   echo
   echo "Sıradaki adım: Vikipedi arşivlerini indirmek için: sudo ./icerik-indir.sh"
+  echo "Ardından çevrimdışı Türkiye haritası için (yaklaşık 1,6 GB): sudo ./harita-indir.sh"
 }
 
 baslangic_notu() {

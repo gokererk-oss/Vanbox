@@ -1,0 +1,69 @@
+/* VanBox harita sayfası (/tokens.css, /stil.css ve maplibre-gl.css'ten sonra).
+   Renkler yalnız tokenlardan gelir; harita kendisi ekranı doldurur. */
+html, body { height: 100%; }
+body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; height: 100dvh; overflow: hidden; }
+.gizli {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* Başlık: logo, ← Ana sayfa, tema */
+.harita-ust {
+  flex: none; display: flex; align-items: center; gap: 4px 12px;
+  padding: 6px 12px; border-bottom: 1px solid var(--border); background: var(--background);
+}
+.harita-marka { display: flex; align-items: center; min-height: 44px; flex: none; }
+.harita-marka .logo { width: 132px; }
+.gezinme { display: flex; margin-left: auto; }
+.gezinme a {
+  display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; padding: 0 4px;
+  color: var(--primary); font-weight: 650;
+}
+@media (max-width: 360px) {
+  .harita-marka .logo { width: 104px; }
+}
+
+/* Harita alanı */
+.harita-alani { position: relative; flex: 1; min-height: 0; width: 100%; max-width: none; margin: 0; padding: 0; }
+.harita { position: absolute; inset: 0; background: var(--background); }
+.harita-not {
+  flex: none; margin: 0; padding: 6px 12px; font-size: 13px; text-align: center;
+  color: var(--secondary); background: var(--background); border-top: 1px solid var(--border);
+}
+
+/* Veri yok / tarayıcı haritayı çizemiyor */
+.harita-mesaj {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(360px, calc(100% - 32px)); padding: 20px; text-align: center;
+  background: var(--card); color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--radius-card);
+}
+.harita-mesaj .ikon { width: 40px; height: 40px; color: var(--primary); }
+.harita-mesaj p { margin: 8px 0 0; }
+.harita-mesaj strong { font-size: 18px; }
+#harita-mesaj-ayrinti { color: var(--secondary); }
+
+/* MapLibre denetimleri: 44 px dokunma hedefi, VanBox renkleri */
+.maplibregl-ctrl-group {
+  background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: none;
+}
+.maplibregl-ctrl-group:not(:empty) { box-shadow: none; }
+.maplibregl-ctrl-group button { width: 44px; height: 44px; }
+.maplibregl-ctrl-group button + button { border-top: 1px solid var(--border); }
+.maplibregl-ctrl-group button:first-child { border-radius: 12px 12px 0 0; }
+.maplibregl-ctrl-group button:last-child { border-radius: 0 0 12px 12px; }
+.maplibregl-ctrl button .maplibregl-ctrl-icon { background-size: 30px 30px; }
+.maplibregl-ctrl button:focus-visible { outline: 3px solid var(--primary); outline-offset: -3px; box-shadow: none; }
+.maplibregl-ctrl-attrib.maplibregl-compact,
+.maplibregl-ctrl-bottom-right > .maplibregl-ctrl-attrib {
+  background: color-mix(in srgb, var(--card) 85%, transparent); color: var(--text);
+  font-size: 12px; border-radius: 8px 0 0 0;
+}
+.maplibregl-ctrl-scale {
+  background: color-mix(in srgb, var(--card) 85%, transparent); color: var(--text);
+  border-color: var(--text); font-size: 12px;
+}
+:root[data-tema="koyu"] .maplibregl-ctrl button .maplibregl-ctrl-icon { filter: invert(1); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="acik"]) .maplibregl-ctrl button .maplibregl-ctrl-icon { filter: invert(1); }
+}

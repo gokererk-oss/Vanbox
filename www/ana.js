@@ -45,10 +45,20 @@
     return null;
   }
 
+  // Harita kartı yalnız harita indirildiyse (durum.json "harita.var").
+  function haritaCiz(d) {
+    var kart = document.querySelector('#kitaplar [data-kart="harita"]');
+    var var_ = !!(d && d.harita && typeof d.harita === 'object' && d.harita.var === true);
+    if (var_) kart.setAttribute('href', '/harita/');
+    else kart.removeAttribute('href');
+    kart.hidden = !var_;
+  }
+
   // Durum yoksa (yükleniyor ya da alınamadı) yalnız "Tüm arşivler" görünür.
   function kitaplariCiz(d) {
     var kitaplar = d && Array.isArray(d.kitaplar) ? d.kitaplar : [];
-    var kartlar = document.querySelectorAll('#kitaplar [data-kart]');
+    haritaCiz(d);
+    var kartlar = document.querySelectorAll('#kitaplar [data-kart]:not([data-kart="harita"])');
     for (var i = 0; i < kartlar.length; i++) {
       var kart = kartlar[i];
       var k = kitapBul(kitaplar, HIZLI[kart.getAttribute('data-kart')] || []);
