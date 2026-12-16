@@ -54,6 +54,20 @@
     kart.hidden = !var_;
   }
 
+  // Mobilde (2 sütun) tek kalan kart iki sütunu kaplar; masaüstünde kartlar ve
+  // "Tüm arşivler" tek satıra sığsın diye sütun sayısı en az 5, gerekirse fazlası.
+  function bilgiDuzeni() {
+    var kap = $('kitaplar');
+    var kartlar = kap.querySelectorAll('[data-kart]');
+    var gorunen = [];
+    for (var i = 0; i < kartlar.length; i++) {
+      kartlar[i].classList.remove('tek');
+      if (!kartlar[i].hidden) gorunen.push(kartlar[i]);
+    }
+    if (gorunen.length % 2 === 1) gorunen[gorunen.length - 1].classList.add('tek');
+    kap.style.setProperty('--sutun', String(Math.max(5, gorunen.length + 1)));
+  }
+
   // Durum yoksa (yükleniyor ya da alınamadı) yalnız "Tüm arşivler" görünür.
   function kitaplariCiz(d) {
     var kitaplar = d && Array.isArray(d.kitaplar) ? d.kitaplar : [];
@@ -74,6 +88,7 @@
       alt.hidden = !dil;
       kart.hidden = false;
     }
+    bilgiDuzeni();
   }
 
   function videoCiz(v) {

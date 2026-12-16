@@ -51,6 +51,10 @@ class HaritaHatasi(Exception):
     pass
 
 
+class UyumluYapimYok(HaritaHatasi):
+    """Listede bu VanBox sürümünün stiliyle uyumlu (v4) yapım yok."""
+
+
 def en_yeni_yapim(liste_json: str) -> str:
     """Yapım listesinden en yeni (anahtar adına göre) v4 şemalı yapımı seçer.
 
@@ -72,7 +76,7 @@ def en_yeni_yapim(liste_json: str) -> str:
                     and surum.split(".")[0] == "4"):
                 adaylar.append(anahtar)
     if not adaylar:
-        raise HaritaHatasi("Uygun harita yapımı bulunamadı")
+        raise UyumluYapimYok("Uygun harita yapımı bulunamadı")
     return max(adaylar)
 
 
@@ -235,13 +239,18 @@ def _gb(n: int) -> str:
 def calistir(a: Ayarlar, zorla: bool = False, liste_url: str = YAPIM_LISTESI,
              yapim_tabani: str = YAPIM_TABANI, arac: Path | None = None) -> int:
     if not disk_bagli_mi(a):
-        print(f"!! Disk bağlı değil ({a.kok}); harita indirilmedi.", file=sys.stderr)
+        print(f"!! Disk bağlı değil ({a.kok}); harita indirilmedi.")
         return 2
     print(">> Protomaps harita yapımları listesi alınıyor")
     try:
         yapim = en_yeni_yapim(_al(liste_url))
+    except UyumluYapimYok:
+        print("!! Protomaps harita biçimi değişmiş; bu VanBox sürümüyle uyumlu harita yok. "
+              "VanBox güncellenmeli: depo klasöründe git pull && sudo ./kur.sh, sonra "
+              "sudo ./harita-indir.sh. Var olan harita çalışmaya devam eder.")
+        return 1
     except (OSError, ValueError, HaritaHatasi) as e:
-        print(f"!! Harita yapımı bulunamadı ({e}). İnternet bağlantısını kontrol edin.")
+        print(f"!! Harita yapımları listesi alınamadı ({e}). İnternet bağlantısını kontrol edin.")
         return 1
     hedef = a.harita / DOSYA
     bilgi = _bilgi_oku(a.harita)

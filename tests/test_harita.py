@@ -246,7 +246,7 @@ def _calistir(ayarlar, adres, arac, **ek):
                     yapim_tabani=f"{adres}/yapim/", arac=arac, **ek)
 
 
-def test_calistir_disk_bagli_degilse_durur(tmp_path, monkeypatch, sahte_pmtiles):
+def test_calistir_disk_bagli_degilse_durur(tmp_path, monkeypatch, sahte_pmtiles, capsys):
     monkeypatch.delenv("KUTU_DISK_KONTROL", raising=False)
     kok = tmp_path / "bagli-degil"
     kok.mkdir()
@@ -254,6 +254,9 @@ def test_calistir_disk_bagli_degilse_durur(tmp_path, monkeypatch, sahte_pmtiles)
     assert _calistir(a, "http://127.0.0.1:1", sahte_pmtiles) == 2
     assert not (kok / "harita").exists()
     assert _kayit(sahte_pmtiles) == []
+    # Tüm "!!" satırları aynı akışta (stdout)
+    cikti = capsys.readouterr()
+    assert "!! Disk bağlı değil" in cikti.out and cikti.err == ""
 
 
 def test_calistir_basarida_bilgi_json(ayarlar, sunucu, sahte_pmtiles, capsys):
@@ -328,8 +331,29 @@ def test_calistir_boyut_bilinmezse_2_gb_varsayilir(ayarlar, sunucu, sahte_pmtile
 def test_calistir_liste_alinamazsa_1(ayarlar, sunucu, sahte_pmtiles, capsys):
     _, adres = sunucu  # builds.json yok → 404
     assert _calistir(ayarlar, adres, sahte_pmtiles) == 1
-    assert "!!" in capsys.readouterr().out
+    cikti = capsys.readouterr().out
+    assert "!!" in cikti and "İnternet bağlantısını kontrol edin" in cikti
     assert _kayit(sahte_pmtiles) == []
+
+
+def test_calistir_uyumlu_yapim_yoksa_guncelleme_ister(ayarlar, sunucu, sahte_pmtiles, capsys):
+    kok, adres = sunucu
+    (kok / "builds.json").write_text(json.dumps([_yapim("20270101.pmtiles", "5.0.0")]))
+    assert _calistir(ayarlar, adres, sahte_pmtiles) == 1
+    cikti = capsys.readouterr().out
+    assert "!! Protomaps harita biçimi değişmiş" in cikti
+    assert "VanBox güncellenmeli" in cikti
+    assert "İnternet" not in cikti
+    assert _kayit(sahte_pmtiles) == []
+    assert not ayarlar.harita.exists()
+
+
+def test_uyumlu_yapim_yok_hatasi_ayri_tur():
+    with pytest.raises(harita.UyumluYapimYok):
+        en_yeni_yapim(json.dumps([_yapim("20270101.pmtiles", "5.0.0")]))
+    with pytest.raises(HaritaHatasi) as h:
+        en_yeni_yapim("bozuk")
+    assert not isinstance(h.value, harita.UyumluYapimYok)
 
 
 def test_calistir_cikarma_hatasi_1(ayarlar, sunucu, sahte_pmtiles, monkeypatch, capsys):

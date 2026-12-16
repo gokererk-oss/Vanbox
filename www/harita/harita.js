@@ -89,8 +89,8 @@ async function baslat() {
       locale: TURKCE,
     });
   } catch (e) {
-    mesaj('Bu tarayıcı haritayı gösteremiyor.', 'Başka bir tarayıcı deneyin (ör. Chrome ya da Safari).');
-    durum('hata');
+    console.error(e);
+    window.vanboxHaritaGosterilemiyor();
     return;
   }
   harita.touchZoomRotate.disableRotation();
@@ -100,12 +100,28 @@ async function baslat() {
   harita.addControl(new maplibregl.AttributionControl({ compact: false }), 'bottom-right');
   window.vanboxHarita = harita;
 
+  let hicHazirOlmadi = true;
+  let gosterilemez = false;
   function hazirOlunca() {
     harita.once('idle', () => {
+      if (gosterilemez) return; // veri okunamadı: boş harita "hazır" sayılmaz
+      hicHazirOlmadi = false;
       kok.setAttribute('data-harita-tema', c);
+      document.getElementById('harita-mesaj').hidden = true; // geç gelen yedek mesajı kalksın
       durum('hazir');
     });
   }
+
+  // Dinleyici varken MapLibre hatayı kendisi yazmaz; yine konsola yazılır.
+  // Haritayı gösterilemez yapan tek hata: ilk açılışta veri kaynağının (pmtiles başlığı)
+  // okunamaması. Tek bir karonun, yazı tipi parçasının ya da simgenin hatası sayılmaz.
+  harita.on('error', (e) => {
+    console.error(e.error || e);
+    if (hicHazirOlmadi && e.sourceId === 'protomaps' && !e.tile) {
+      gosterilemez = true;
+      window.vanboxHaritaGosterilemiyor();
+    }
+  });
   hazirOlunca();
 
   function temaDegisti() {

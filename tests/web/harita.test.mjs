@@ -72,7 +72,7 @@ test.before(async () => {
 test.after(async () => { await tarayici.close(); sunucu.close(); });
 
 async function ac(adres = '/harita/' + KAPADOKYA,
-  { vp = { width: 390, height: 844 }, renk = 'light', bekle = 'hazir', tema = null } = {}) {
+  { vp = { width: 390, height: 844 }, renk = 'light', bekle = 'hazir', tema = null, once = null } = {}) {
   const baglam = await tarayici.newContext({ viewport: vp, colorScheme: renk });
   if (tema) await baglam.addInitScript(t => localStorage.setItem('vanbox:tema', t), tema);
   // Konum istenirse yakalansın
@@ -93,6 +93,7 @@ async function ac(adres = '/harita/' + KAPADOKYA,
   sayfa.on('console', m => { if (m.type() === 'error') sayfa.konsol.push(m.text()); });
   sayfa.on('pageerror', e => sayfa.konsol.push(String(e)));
   aralikli.length = 0;
+  if (once) await once(sayfa);
   await sayfa.goto(taban + adres);
   if (bekle) await sayfa.waitForSelector(`html[data-harita="${bekle}"]`, { timeout: 30000 });
   sayfa.kapat = () => baglam.close();
@@ -157,7 +158,8 @@ test('yakınlaştırma düğmeleri ve ölçek', async () => {
   const s = await ac();
   const once = await s.evaluate(() => window.vanboxHarita.getZoom());
   await s.getByRole('button', { name: 'Yakınlaştır' }).click();
-  await s.waitForFunction(z => window.vanboxHarita.getZoom() > z + 0.5, once);
+  // canlandırma bitsin: yarıda Uzaklaştır'a basılırsa başka bir yakınlıkta durur
+  await s.waitForFunction(z => window.vanboxHarita.getZoom() > z + 0.99 && !window.vanboxHarita.isMoving(), once);
   await s.getByRole('button', { name: 'Uzaklaştır' }).click();
   await s.waitForFunction(z => Math.abs(window.vanboxHarita.getZoom() - z) < 0.01, once);
   assert.match(await s.locator('.maplibregl-ctrl-scale').innerText(), /^\d+\s(m|km)$/); // MapLibre: bölünmez boşluk
@@ -251,4 +253,53 @@ test('gömülü kütüphaneler sabit sürümde ve lisanslı', () => {
   }
   assert.ok(fs.existsSync(path.join(www, 'harita', 'yazitipleri', 'OFL.txt')));
   assert.ok(fs.existsSync(path.join(www, 'harita', 'simgeler', 'LICENSE.md')));
+});
+
+const GOSTEREMIYOR = /Bu tarayıcı haritayı gösteremiyor/;
+
+test('kütüphane yüklenemezse (eski tarayıcı) 20 sn sonra düz mesaj', async () => {
+  const s = await ac(undefined, {
+    bekle: null,
+    once: async p => {
+      await p.clock.install();
+      await p.route('**/maplibre-gl.mjs', r => r.abort());
+    },
+  });
+  await s.waitForLoadState('load');
+  assert.ok(!(await s.locator('#harita-mesaj').isVisible()));
+  await s.clock.fastForward(21000);
+  await s.waitForSelector('html[data-harita="hata"]');
+  assert.ok(await s.locator('#harita-mesaj').isVisible());
+  assert.match(await s.locator('#harita-mesaj').innerText(), GOSTEREMIYOR);
+  await s.kapat();
+});
+
+test('nomodule yedeği: modül desteklemeyen tarayıcı mesajı görür', () => {
+  const html = fs.readFileSync(path.join(www, 'harita', 'index.html'), 'utf8');
+  assert.match(html, /<script nomodule>window\.vanboxHaritaGosterilemiyor\(\);<\/script>/);
+});
+
+test('harita dosyası okunamazsa (bozuk) mesaj', async () => {
+  const s = await ac(undefined, {
+    bekle: 'hata',
+    once: p => p.route('**/harita/veri/turkiye.pmtiles', r => (r.request().method() === 'HEAD'
+      ? r.continue()
+      : r.fulfill({ status: 200, contentType: 'application/vnd.pmtiles', body: 'bozuk veri' }))),
+  });
+  assert.ok(await s.locator('#harita-mesaj').isVisible());
+  assert.match(await s.locator('#harita-mesaj').innerText(), GOSTEREMIYOR);
+  await s.kapat();
+});
+
+test('tek karo hatası ve geç kalan zamanlayıcı hazır haritayı bozmaz', async () => {
+  const s = await ac(undefined, { once: async p => { await p.clock.install(); await p.clock.resume(); } });
+  await s.evaluate(() => window.vanboxHarita.fire('error',
+    { error: new Error('tek karo'), tile: {}, sourceId: 'protomaps' }));
+  await s.clock.fastForward(21000);
+  await s.waitForTimeout(200);
+  assert.equal(await s.getAttribute('html', 'data-harita'), 'hazir');
+  assert.ok(!(await s.locator('#harita-mesaj').isVisible()));
+  // hata yutulmaz, konsola yazılır
+  assert.ok(s.konsol.some(m => m.includes('tek karo')), s.konsol.join('\n'));
+  await s.kapat();
 });

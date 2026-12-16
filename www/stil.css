@@ -81,6 +81,8 @@ h2 { display: flex; align-items: center; gap: 9px; margin: 0 0 12px; font-size: 
 h2 .ikon { width: 23px; height: 23px; color: var(--primary); }
 .karolar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 .oyun-karolari { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* Bilgi: sütun sayısı ana.js'te (en az 5; harita kartıyla 6), hepsi tek satırda */
+.bilgi-karolari { grid-template-columns: repeat(var(--sutun, 5), minmax(0, 1fr)); }
 .karo {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px;
   min-height: 100px; padding: 12px; text-align: center; font-size: 16px; font-weight: 650;
@@ -147,6 +149,7 @@ h2 .ikon { width: 23px; height: 23px; color: var(--primary); }
   .karo-metin { flex: 1; }
   .karo .ok { display: block; width: 15px; height: 15px; }
   .karo.genis { grid-column: 1 / -1; min-height: 48px; }
+  .karo.tek { grid-column: 1 / -1; } /* tek kalan kart boş hücre bırakmasın */
   .durum { padding: 12px; }
   .durum-degerler { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .deger { gap: 7px; }

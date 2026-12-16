@@ -40,6 +40,25 @@
   </div>
 </main>
 <p class="harita-not">Konum için telefonda Organic Maps kullanın.</p>
+<script>
+// Yedek: tarayıcı modül betiklerini çalıştıramazsa ya da harita 20 sn içinde hiç
+// hazır olmazsa boş ekran yerine düz bir mesaj (harita sonradan hazır olursa kalkar).
+(function () {
+  var kok = document.documentElement;
+  window.vanboxHaritaGosterilemiyor = function () {
+    if (kok.getAttribute('data-harita') === 'yok') return;
+    document.getElementById('harita-mesaj-baslik').textContent = 'Bu tarayıcı haritayı gösteremiyor.';
+    document.getElementById('harita-mesaj-ayrinti').textContent =
+      'Sayfayı yenileyin. Olmazsa telefonun tarayıcısını güncelleyin ya da başka bir tarayıcı deneyin (ör. Chrome ya da Safari).';
+    document.getElementById('harita-mesaj').hidden = false;
+    kok.setAttribute('data-harita', 'hata');
+  };
+  setTimeout(function () {
+    if (!kok.hasAttribute('data-harita-tema')) window.vanboxHaritaGosterilemiyor();
+  }, 20000);
+})();
+</script>
+<script nomodule>window.vanboxHaritaGosterilemiyor();</script>
 <script src="/harita/kutuphane/pmtiles.js"></script>
 <script src="/harita/kutuphane/basemaps.js"></script>
 <script src="/tema.js"></script>

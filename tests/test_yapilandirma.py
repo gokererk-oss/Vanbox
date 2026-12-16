@@ -196,6 +196,8 @@ def test_nginx_harita_verisi():
     assert blok, "harita verisi için ^~ location yok"
     assert "alias /srv/kutu/harita/;" in blok.group(1)
     assert "application/vnd.pmtiles pmtiles;" in blok.group(1)
+    # Harita güncellenince tarayıcı eski parçaları kullanmasın
+    assert 'add_header Cache-Control "no-cache";' in blok.group(1)
     # .mjs (MapLibre ES modülleri) JavaScript türüyle ve no-cache ile sunulur
     mjs = re.search(r"location ~\* \\\.mjs\$ \{(.*?)\n    \}", metin, re.S)
     assert mjs, ".mjs için location yok"
@@ -249,6 +251,7 @@ def test_nginx_harita_gercek_sunucu(tmp_path):
             assert y.status == 206
             assert y.read() == bytes(range(10, 20))
             assert y.headers["Content-Type"] == "application/vnd.pmtiles"
+            assert y.headers["Cache-Control"] == "no-cache"
         with urllib.request.urlopen(taban + "/harita/kutuphane/maplibre-gl.mjs", timeout=5) as y:
             assert y.headers["Content-Type"].startswith("text/javascript")
             assert y.headers["Cache-Control"] == "no-cache"
