@@ -1,5 +1,6 @@
 """Sistem yapılandırma dosyaları testleri (araç yoksa atlanır)."""
 import configparser
+import os
 import re
 import shutil
 import socket
@@ -187,3 +188,82 @@ def test_kabuk_betikleri():
     sonuc = subprocess.run([shellcheck, "-S", "warning", *map(str, betikler)],
                            capture_output=True, text=True)
     assert sonuc.returncode == 0, sonuc.stdout
+
+
+def test_nginx_harita_verisi():
+    metin = (SISTEM / "nginx" / "aile-kutusu.conf").read_text()
+    blok = re.search(r"location \^~ /harita/veri/ \{(.*?)\n    \}", metin, re.S)
+    assert blok, "harita verisi için ^~ location yok"
+    assert "alias /srv/kutu/harita/;" in blok.group(1)
+    assert "application/vnd.pmtiles pmtiles;" in blok.group(1)
+    # Harita güncellenince tarayıcı eski parçaları kullanmasın
+    assert 'add_header Cache-Control "no-cache";' in blok.group(1)
+    # .mjs (MapLibre ES modülleri) JavaScript türüyle ve no-cache ile sunulur
+    mjs = re.search(r"location ~\* \\\.mjs\$ \{(.*?)\n    \}", metin, re.S)
+    assert mjs, ".mjs için location yok"
+    assert "text/javascript mjs;" in mjs.group(1)
+    assert 'add_header Cache-Control "no-cache";' in mjs.group(1)
+
+
+def test_nginx_harita_gercek_sunucu(tmp_path):
+    """nginx'i geçici kökle çalıştırıp harita yollarını gerçekten dener."""
+    import urllib.request
+
+    nginx = _arac("nginx")
+    www = tmp_path / "www"
+    (www / "harita" / "kutuphane").mkdir(parents=True)
+    (www / "harita" / "index.html").write_text("<!DOCTYPE html><title>Harita</title>")
+    (www / "harita" / "harita.js").write_text("// js")
+    (www / "harita" / "kutuphane" / "maplibre-gl.mjs").write_text("export const a = 1;")
+    veri = tmp_path / "harita-verisi"
+    veri.mkdir()
+    (veri / "turkiye.pmtiles").write_bytes(bytes(range(256)) * 4)
+    port = _bos_port()
+    site = (SISTEM / "nginx" / "aile-kutusu.conf").read_text()
+    site = (site.replace("listen 80 ", f"listen 127.0.0.1:{port} ")
+                .replace("root /opt/aile-kutusu/www;", f"root {www};")
+                .replace("alias /srv/kutu/harita/;", f"alias {veri}/;"))
+    (tmp_path / "site.conf").write_text(site)
+    kullanici = "user root;\n" if os.geteuid() == 0 else ""
+    mime = "/etc/nginx/mime.types"
+    tipler = f"include {mime};" if Path(mime).is_file() else ""
+    (tmp_path / "nginx.conf").write_text(
+        f"{kullanici}pid {tmp_path}/nginx.pid;\nerror_log {tmp_path}/error.log;\n"
+        f"daemon off;\nevents {{}}\n"
+        f"http {{ {tipler} access_log off; include {tmp_path}/site.conf; }}\n")
+    surec = subprocess.Popen([nginx, "-p", str(tmp_path), "-e", str(tmp_path / "error.log"),
+                              "-c", str(tmp_path / "nginx.conf")],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    try:
+        taban = f"http://127.0.0.1:{port}"
+        for _ in range(100):
+            try:
+                urllib.request.urlopen(taban + "/harita/", timeout=1)
+                break
+            except OSError:
+                if surec.poll() is not None:
+                    pytest.fail(surec.stderr.read().decode())
+                import time
+                time.sleep(0.05)
+        istek = urllib.request.Request(taban + "/harita/veri/turkiye.pmtiles",
+                                       headers={"Range": "bytes=10-19"})
+        with urllib.request.urlopen(istek, timeout=5) as y:
+            assert y.status == 206
+            assert y.read() == bytes(range(10, 20))
+            assert y.headers["Content-Type"] == "application/vnd.pmtiles"
+            assert y.headers["Cache-Control"] == "no-cache"
+        with urllib.request.urlopen(taban + "/harita/kutuphane/maplibre-gl.mjs", timeout=5) as y:
+            assert y.headers["Content-Type"].startswith("text/javascript")
+            assert y.headers["Cache-Control"] == "no-cache"
+        with urllib.request.urlopen(taban + "/harita/harita.js", timeout=5) as y:
+            assert y.headers["Cache-Control"] == "no-cache"
+        with urllib.request.urlopen(taban + "/harita/", timeout=5) as y:
+            assert b"<title>Harita</title>" in y.read()
+        try:
+            urllib.request.urlopen(taban + "/harita/veri/yok.pmtiles", timeout=5)
+            pytest.fail("olmayan dosya 404 vermedi")
+        except urllib.error.HTTPError as e:
+            assert e.code == 404
+    finally:
+        surec.terminate()
+        surec.wait(timeout=10)

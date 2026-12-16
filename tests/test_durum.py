@@ -305,3 +305,29 @@ def test_metin_hazirlanamayan_videolari_listeler():
         "    filmler/bozuk.mkv: Dosya incelenemedi (bozuk.mkv): EBML",
         "    diziler/D/S01/b.mp4: aynı adlı mkv zaten var"]
     assert "ikinci satır" not in durum.metin(d)
+
+
+def test_harita_alani(ayarlar):
+    assert durum.topla(ayarlar)["harita"] == {"var": False, "tarih": None}
+    ayarlar.harita.mkdir()
+    (ayarlar.harita / "turkiye.pmtiles.part").write_bytes(b"yarim")
+    assert durum.topla(ayarlar)["harita"] == {"var": False, "tarih": None}
+    (ayarlar.harita / "turkiye.pmtiles").write_bytes(b"x")
+    assert durum.topla(ayarlar)["harita"] == {"var": True, "tarih": None}
+    (ayarlar.harita / "bilgi.json").write_text(json.dumps(
+        {"yapim": "20261215.pmtiles", "tarih": "2026-12-15", "boyut": 1}))
+    d = durum.topla(ayarlar)
+    assert d["harita"] == {"var": True, "tarih": "2026-12-15"}
+    assert d["uyarilar"] == [] or all("harita" not in u.lower() for u in d["uyarilar"])
+    (ayarlar.harita / "bilgi.json").write_text("bozuk")
+    assert durum.topla(ayarlar)["harita"] == {"var": True, "tarih": None}
+
+
+def test_harita_disk_bagli_degilse_yok(tmp_path, monkeypatch):
+    monkeypatch.delenv("KUTU_DISK_KONTROL", raising=False)
+    from kutu.ayarlar import Ayarlar
+    kok = tmp_path / "kutu"
+    (kok / "harita").mkdir(parents=True)
+    (kok / "harita" / "turkiye.pmtiles").write_bytes(b"x")
+    a = Ayarlar(kok=kok, calisma=tmp_path / "calisma")
+    assert durum.topla(a, sys_kok=tmp_path)["harita"] == {"var": False, "tarih": None}

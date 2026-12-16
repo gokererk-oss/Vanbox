@@ -121,6 +121,7 @@ test('hızlı bilgi kartları yüklü kitaplara göre', async () => {
     ['ifixit', '/wiki/content/ifixit_tr_all_2026-09', 'iFixit – Türkçe'],
     ['afet', '/wiki/content/zimgit-post-disaster_en_2024-05', 'Afet Rehberi İngilizce'],
     ['ilk-yardim', '/wiki/content/mdwiki_en_all_maxi_2026-10', 'İlk Yardım İngilizce'],
+    ['harita', '/harita/', 'Harita – Türkiye'],
     ['', '/wiki/', 'Tüm arşivler'],
   ]);
   await s.kapat();
@@ -170,6 +171,71 @@ test('durum gelmeden ve gelmezse yalnız "Tüm arşivler"', async () => {
   const s = await ac(null);
   assert.deepEqual(await bilgiKartlari(s), [['', '/wiki/', 'Tüm arşivler']]);
   await s.kapat();
+});
+
+test('Harita kartı yalnız harita indirildiyse', async () => {
+  let s = await ac('durum-vanbox.json');
+  const kart = s.locator('#kitaplar [data-kart="harita"]');
+  assert.ok(await kart.isVisible());
+  assert.equal(await kart.getAttribute('href'), '/harita/');
+  assert.equal(await kart.locator('use').first().getAttribute('href'), '#i-map');
+  const simge = await kart.locator('svg').first().boundingBox();
+  assert.ok(simge.width >= 22 && simge.width <= 30, `simge ${simge.width}`);
+  await s.kapat();
+  // harita alanı yok / var değil / durum alınamadı → gizli
+  s = await ac('durum-ornek.json');
+  assert.ok(!(await s.locator('#kitaplar [data-kart="harita"]').isVisible()));
+  await s.kapat();
+  const d = JSON.parse(fs.readFileSync(path.join(burasi, 'durum-vanbox.json'), 'utf8'));
+  d.harita = { var: false, tarih: null };
+  fs.writeFileSync(path.join(burasi, '.gecici-harita.json'), JSON.stringify(d));
+  try {
+    s = await ac('.gecici-harita.json');
+    assert.ok(!(await s.locator('#kitaplar [data-kart="harita"]').isVisible()));
+    await s.kapat();
+  } finally {
+    fs.unlinkSync(path.join(burasi, '.gecici-harita.json'));
+  }
+  s = await ac(null);
+  assert.ok(!(await s.locator('#kitaplar [data-kart="harita"]').isVisible()));
+  await s.kapat();
+});
+
+// Bilgi kartlarının satırları: her satır için [kart sayısı, doluluk (0–1)]
+async function bilgiSatirlari(s) {
+  return s.evaluate(() => {
+    const kap = document.getElementById('kitaplar').getBoundingClientRect();
+    const satir = new Map();
+    for (const a of document.querySelectorAll('#kitaplar a.karo')) {
+      if (a.hidden || a.offsetParent === null) continue;
+      const k = a.getBoundingClientRect();
+      const y = Math.round(k.top);
+      const o = satir.get(y) || { n: 0, sol: Infinity, sag: -Infinity };
+      o.n++; o.sol = Math.min(o.sol, k.left); o.sag = Math.max(o.sag, k.right);
+      satir.set(y, o);
+    }
+    return [...satir.values()].map(o => [o.n, Math.round((o.sag - o.sol) / kap.width * 100) / 100]);
+  });
+}
+
+test('Bilgi kartları: mobilde boş hücre yok, masaüstünde tek satır (haritalı ve haritasız)', async () => {
+  const d = JSON.parse(fs.readFileSync(path.join(burasi, 'durum-vanbox.json'), 'utf8'));
+  delete d.harita;
+  fs.writeFileSync(path.join(burasi, '.gecici-haritasiz.json'), JSON.stringify(d));
+  try {
+    for (const f of ['durum-vanbox.json', '.gecici-haritasiz.json', 'durum-ornek.json']) {
+      let s = await ac(f);
+      const mobil = await bilgiSatirlari(s);
+      for (const [n, dolu] of mobil) assert.ok(dolu > 0.99 && n <= 2, `${f} mobil ${JSON.stringify(mobil)}`);
+      await s.kapat();
+      s = await ac(f, { vp: { width: 1440, height: 900 } });
+      const masa = await bilgiSatirlari(s);
+      assert.equal(masa.length, 1, `${f} masaüstü ${JSON.stringify(masa)}`);
+      await s.kapat();
+    }
+  } finally {
+    fs.unlinkSync(path.join(burasi, '.gecici-haritasiz.json'));
+  }
 });
 
 test('oyunlar doğrudan oyun sayfalarına', async () => {

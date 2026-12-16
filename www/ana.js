@@ -45,10 +45,34 @@
     return null;
   }
 
+  // Harita kartı yalnız harita indirildiyse (durum.json "harita.var").
+  function haritaCiz(d) {
+    var kart = document.querySelector('#kitaplar [data-kart="harita"]');
+    var var_ = !!(d && d.harita && typeof d.harita === 'object' && d.harita.var === true);
+    if (var_) kart.setAttribute('href', '/harita/');
+    else kart.removeAttribute('href');
+    kart.hidden = !var_;
+  }
+
+  // Mobilde (2 sütun) tek kalan kart iki sütunu kaplar; masaüstünde kartlar ve
+  // "Tüm arşivler" tek satıra sığsın diye sütun sayısı en az 5, gerekirse fazlası.
+  function bilgiDuzeni() {
+    var kap = $('kitaplar');
+    var kartlar = kap.querySelectorAll('[data-kart]');
+    var gorunen = [];
+    for (var i = 0; i < kartlar.length; i++) {
+      kartlar[i].classList.remove('tek');
+      if (!kartlar[i].hidden) gorunen.push(kartlar[i]);
+    }
+    if (gorunen.length % 2 === 1) gorunen[gorunen.length - 1].classList.add('tek');
+    kap.style.setProperty('--sutun', String(Math.max(5, gorunen.length + 1)));
+  }
+
   // Durum yoksa (yükleniyor ya da alınamadı) yalnız "Tüm arşivler" görünür.
   function kitaplariCiz(d) {
     var kitaplar = d && Array.isArray(d.kitaplar) ? d.kitaplar : [];
-    var kartlar = document.querySelectorAll('#kitaplar [data-kart]');
+    haritaCiz(d);
+    var kartlar = document.querySelectorAll('#kitaplar [data-kart]:not([data-kart="harita"])');
     for (var i = 0; i < kartlar.length; i++) {
       var kart = kartlar[i];
       var k = kitapBul(kitaplar, HIZLI[kart.getAttribute('data-kart')] || []);
@@ -64,6 +88,7 @@
       alt.hidden = !dil;
       kart.hidden = false;
     }
+    bilgiDuzeni();
   }
 
   function videoCiz(v) {

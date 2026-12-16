@@ -43,3 +43,10 @@ Bu dosya, uygulama sırasında kullanıcı adına verilen kararları ve ertelene
 - Task 10: minor (deferred): doc-drift test for warning table vs uyarilari_uret.
 - Task 11: minor (deferred): Hafıza card faces hard-coded light; theme-color constant; logo-symbol.svg unused.
 - Son incelemeden: smartctl değerini saatlik önbelleğe al; ayarlar.py KOK/CALISMA anahtarlarını sabit olarak belgele.
+
+## Task 12 — Çevrimdışı Türkiye haritası (2026-12-16)
+- Karar R25: dal tek görevden oluştuğu için görev incelemesi (tüm dal farkı üzerinde) son inceleme sayıldı; kullanıcıya görünen küçük iyileştirmeler tek rötuş turunda yapıldı (uyumsuz yapım mesajı, tarayıcı desteklemiyor mesajı, harita verisinde no-cache, ana sayfa ızgarası, çıktı akışı).
+- Sapma: go-pmtiles sürümünde checksums.txt yok → arşiv SHA-256 değerleri mimari başına koda sabitlendi (sürüm yükseltilirse `PMTILES_SURUM` ve iki özet birlikte değişmeli).
+- Sapma: build-metadata.protomaps.dev Python'un varsayılan User-Agent'ını reddediyor → `VanBox-harita/1.0` gönderiliyor.
+- Sapma: MapLibre 6 yalnız ES modülü → `.mjs` dosyaları ve nginx'te `.mjs` için `text/javascript`.
+- Ertelenen: /opt kopyası eskiyse harita-indir.sh İngilizce ModuleNotFound verir (icerik-indir.sh ile aynı); pmtiles.js sourceMappingURL yalnız geliştirici araçlarında 404; icerik.py "Disk bağlı değil" satırı stderr'e gidiyor (diğerleri stdout).

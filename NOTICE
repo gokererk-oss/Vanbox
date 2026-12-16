@@ -27,3 +27,41 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+-------------------------------------------------------------------------------
+
+Çevrimdışı Türkiye haritası (www/harita/)
+
+Aşağıdakiler depoya değiştirilmeden gömülüdür; tam lisans metinleri yanlarındadır
+(sürümler ve SHA-256 değerleri: www/harita/kutuphane/README.md).
+
+- MapLibre GL JS 6.22.0 (npm: maplibre-gl), BSD-3-Clause,
+  © 2023 MapLibre contributors; mapbox-gl-js v1.13 ve öncesinden kod, © 2020 Mapbox.
+  Metin: www/harita/kutuphane/LICENSE-maplibre-gl.txt
+- PMTiles 4.5.0 (npm: pmtiles), BSD-3-Clause, © 2021 Protomaps LLC.
+  Metin: www/harita/kutuphane/LICENSE-pmtiles.txt
+  pmtiles.js içinde fflate (MIT, © Arjun Barrett) gömülüdür.
+  Metin: www/harita/kutuphane/LICENSE-fflate.txt
+- @protomaps/basemaps 5.7.2, BSD-3-Clause, © 2019-2023 Protomaps LLC, Kelso Cartography;
+  görsel tasarım CC0 (Geraldine Sarmiento / Protomaps LLC).
+  Metin: www/harita/kutuphane/LICENSE-basemaps.md
+- Noto Sans yazı tipleri (Regular, Medium, Italic; PBF glif aralıkları,
+  github.com/protomaps/basemaps-assets), SIL Open Font License 1.1,
+  © 2022 The Noto Project Authors. Metin: www/harita/yazitipleri/OFL.txt
+- Protomaps harita simgeleri (sprites/v4, github.com/protomaps/basemaps-assets),
+  tangrams/icons'tan türetilmiştir, MIT, © 2017 Mapzen.
+  Metin: www/harita/simgeler/LICENSE.md
+
+Kurulumda indirilen (depoda yok):
+
+- go-pmtiles 1.31.2 (github.com/protomaps/go-pmtiles), BSD-3-Clause, © 2021 Protomaps LLC.
+  harita-indir.sh resmi sürüm arşivini indirir ve SHA-256 ile doğrular.
+
+Harita verisi:
+
+- Harita verisi © OpenStreetMap katkıda bulunanlar, Open Database License (ODbL) 1.0
+  (https://www.openstreetmap.org/copyright). Protomaps günlük yapımından
+  (https://build.protomaps.com/) çıkarılır. Bu, kutuya indirilen
+  /srv/kutu/harita/turkiye.pmtiles dosyası ile depodaki test verisi
+  tests/web/veri/kucuk.pmtiles (Kapadokya, 2026-12-15 yapımı) için geçerlidir.
+  Harita sayfası atfı her zaman gösterir: "© OpenStreetMap katkıda bulunanlar · Protomaps".

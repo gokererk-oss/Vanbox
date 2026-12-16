@@ -216,6 +216,18 @@ def _video_oku(a: Ayarlar) -> dict | None:
     return v if isinstance(v, dict) else None
 
 
+def _harita_bilgisi(a: Ayarlar, disk_bagli: bool) -> dict:
+    """Ana sayfadaki Harita kartı için: turkiye.pmtiles var mı, hangi tarihli."""
+    if not disk_bagli or not (a.harita / "turkiye.pmtiles").is_file():
+        return {"var": False, "tarih": None}
+    try:
+        bilgi = json.loads((a.harita / "bilgi.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        bilgi = None
+    tarih = bilgi.get("tarih") if isinstance(bilgi, dict) else None
+    return {"var": True, "tarih": tarih if isinstance(tarih, str) else None}
+
+
 def topla(a: Ayarlar, sys_kok: Path = Path("/sys")) -> dict:
     disk = _disk_bilgisi(a)
     ana = _ana_disk(a, sys_kok) if disk["bagli"] else None
@@ -231,6 +243,7 @@ def topla(a: Ayarlar, sys_kok: Path = Path("/sys")) -> dict:
         "servisler": {k: _servis(k) for k in SERVIS_ADLARI},
         "kitaplar": kitaplari_oku(a.zim / "library.xml") if disk["bagli"] else [],
         "video": _video_oku(a),
+        "harita": _harita_bilgisi(a, disk["bagli"]),
     }
     d["uyarilar"] = uyarilari_uret(d)
     return d

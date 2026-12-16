@@ -156,3 +156,31 @@ Komutlar Pi'ye SSH ile (Ethernet üzerinden) bağlıyken yazılır.
     çalışıyor; ana sayfada kırmızı "Disk bulunamadı" uyarısı var.
     `ls -A /srv/kutu` boş (SD karta klasör/dosya yazılmamış). Sonra kapatıp SSD'yi
     takın, açın: uyarı kalkıyor, filmler ve Vikipedi geri geliyor.
+
+## 8. Çevrimdışı Türkiye haritası
+
+- [ ] **Harita iniyor ve doğrulanıyor**
+  - Nasıl: Pi internete bağlıyken, `tmux` içinde depo klasöründen `sudo ./harita-indir.sh`
+    (yaklaşık 1,6 GB; bağlantıya göre yarım saat ile birkaç saat).
+  - İyi sonuç: Çıktıda sırayla `go-pmtiles 1.31.2 indiriliyor (go-pmtiles_1.31.2_Linux_arm64.tar.gz)`,
+    `SHA-256 doğru`, `Türkiye haritası indiriliyor (…pmtiles, yaklaşık 1,6 GB)`,
+    `pmtiles verify ile doğrulanıyor` ve en sonda `OK Türkiye haritası hazır` satırları var.
+    `ls -l /srv/kutu/harita` → `turkiye.pmtiles` (≈1,6 GB, `-rw-r--r--`) ve `bilgi.json`;
+    `.part` dosyası yok. (`SHA-256 uyuşmuyor` ya da arşiv bulunamadı hatası çıkarsa go-pmtiles
+    sürüm dosya adı değişmiş olabilir: `kutu/harita.py` içindeki `PMTILES_SURUM`/`PMTILES_SHA256`.)
+- [ ] **Tekrar çalıştırınca indirmiyor**
+  - Nasıl: `sudo ./harita-indir.sh` komutunu bir daha çalıştırın.
+  - İyi sonuç: `== Harita güncel (…)` yazıp hemen bitiyor (Protomaps o gün yeni yapım
+    yayımladıysa yenisini indirir; bu da doğrudur).
+- [ ] **Ana sayfada Harita kartı**
+  - Nasıl: Telefonda `http://kutu.lan` açın (birkaç dakika içinde durum yenilenir).
+  - İyi sonuç: **Bilgi** bölümünde harita simgeli "Harita – Türkiye" kartı var; dokununca
+    `http://kutu.lan/harita/` açılıyor.
+- [ ] **Harita internetsiz çalışıyor**
+  - Nasıl: Pi'nin Ethernet kablosunu çıkarın (USB Wi-Fi varsa ev ağından da ayırın). Kutunun
+    Wi-Fi'sine bağlı telefonda `http://kutu.lan/harita/` açın; iki parmakla İstanbul'a, sonra
+    bir köye kadar yakınlaştırın; ay/güneş düğmesine dokunun.
+  - İyi sonuç: Türkiye haritası açılıyor; yer adları Türkçe harflerle (ç, ğ, ı, İ, ö, ş, ü)
+    doğru yazıyor; sokak düzeyine kadar yakınlaşıyor; sağ altta "© OpenStreetMap katkıda
+    bulunanlar · Protomaps" yazıyor; koyu temada harita da koyulaşıyor. Konum izni sorulmuyor.
+    Telefon kaydırırken takılmıyor (eski telefonlarda ilk açılış birkaç saniye sürebilir).

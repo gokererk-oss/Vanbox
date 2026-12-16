@@ -7,7 +7,8 @@ VanBox, bir Raspberry Pi 5'i karavanda ve kampta internetsiz çalışan bir "bil
 
 - Vikipedi ve benzeri bilgi arşivlerini (Kiwix) okur,
 - Filmleri, dizileri ve eğitim videolarını (Jellyfin) izler,
-- ana sayfadaki çevrimdışı oyunları (Sudoku, Üçle Patlat, Hafıza Kartları, Adam Asmaca) oynar.
+- ana sayfadaki çevrimdışı oyunları (Sudoku, Üçle Patlat, Hafıza Kartları, Adam Asmaca) oynar,
+- internetsiz, Türkçe etiketli Türkiye haritasına bakar (yer bulmak, rota planlamak; konum ve yol tarifi yok).
 
 Bu belge kutuyu **kuracak kişi** içindir. Aile üyeleri için `docs/kullanim.md` dosyasına bakın.
 Tasarım kararları: `docs/2026-12-15-aile-kutusu-tasarim.md`.
@@ -28,7 +29,8 @@ klasörlerinin iç adları (`aile-kutusu`, `/opt/aile-kutusu`, `/srv/kutu`) değ
 
 ### SSD'de yer nasıl kullanılır?
 
-- Bilgi ve video arşivleri (`config/icerik.conf` varsayılan listesi) yaklaşık **207 GB** tutar.
+- Bilgi ve video arşivleri (`config/icerik.conf` varsayılan listesi) yaklaşık **207 GB** tutar;
+  Türkiye haritası yaklaşık **1,6 GB**.
 - 1 TB SSD'de film, dizi ve rehber videoları için yaklaşık **720 GB** kalır.
 - 10 GB'ı aşan dev film dosyaları yerine **2–4 GB'lık 1080p H.264 (x264)** dosyaları tercih edin;
   hem yer kazanırsınız hem de kutu bunları dönüştürmeden oynatır.
@@ -97,10 +99,23 @@ kullanmayın: kurulum Wi-Fi'yi yeniden yapılandırır ve bağlantınız kopar.
    Jellyfin yönetici adı ve şifresi girildiğinde uygulanır. Eski bir kurulumu VanBox görünümüne
    geçirirken `sudo ./kur.sh` sırasında yönetici adını ve şifresini girin.
 6. **Arşivleri indirin.** Saatler sürebilir; kesilirse aynı komutla kaldığı yerden devam eder.
+   Bu adımı da `tmux` içinde çalıştırın.
 
    ```
    sudo ./icerik-indir.sh
    ```
+
+   Ardından çevrimdışı Türkiye haritasını indirin (yaklaşık **1,6 GB**, yine `tmux` içinde):
+
+   ```
+   sudo ./harita-indir.sh
+   ```
+
+   Betik OpenStreetMap verisinden (Protomaps'in günlük yapımı) yalnız Türkiye'yi çıkarır, dosyayı
+   doğrular ve `/srv/kutu/harita/turkiye.pmtiles` olarak yerleştirir. Kesilirse baştan başlar; aynı
+   harita zaten varsa bir şey indirmez. Haritayı güncellemek için ara sıra yeniden çalıştırın
+   (`--zorla` aynı haritayı yeniden indirir). Harita indirilince ana sayfada **Harita – Türkiye**
+   kartı görünür.
 7. **Videoları ekleyin.** Aile bilgisayarından ağ klasörlerine kopyalayın (`docs/kullanim.md`).
    İlk toplu yükleme için bilgisayarı ve kutuyu aynı ev ağına **kabloyla** bağlayın; Wi-Fi çok yavaştır.
    Ev ağında `kutu.lan` adı çalışmaz (yalnız kutunun kendi Wi-Fi'sinde geçerlidir). Bunun yerine
@@ -121,6 +136,7 @@ Her adım tekrar çalıştırılabilir. Gerçek Pi üzerinde neyi nasıl doğrul
 
 - Ana sayfa: `http://kutu.lan` (olmazsa `http://10.42.0.1`)
 - Vikipedi: `http://kutu.lan/wiki/`
+- Türkiye haritası: `http://kutu.lan/harita/`
 - Filmler ve Diziler, Rehberler: `http://kutu.lan/jellyfin` (giriş ekranında VanBox logosu ve yazısı)
 - Ağ klasörleri: `\\kutu.lan` (Windows), `smb://kutu.lan` (Mac); paylaşımlar `Filmler`, `Diziler`, `Rehberler`; kullanıcı `kutu`
   (ev ağından kabloyla: `\\<pi-adı>.local` ya da Pi'nin ev ağı adresi; 7. adıma bakın)
@@ -176,7 +192,10 @@ Sonraki `sudo ./kur.sh` çalıştırmaları da bunu korusun diye `/etc/aile-kutu
 ## Lisans ve bildirimler
 
 `config/icerik.conf` ve `kutu/icerik.py`, HAS_Disk projesinden (MIT, © 2026 Burak Bozkurt)
-uyarlanmıştır. Ayrıntı ve lisans metni: `NOTICE`.
+uyarlanmıştır. Harita sayfası MapLibre GL JS, PMTiles ve Protomaps basemaps (BSD-3), Noto Sans
+yazı tipleri (OFL) ve Protomaps simgeleri (MIT) kullanır; sürümler `www/harita/kutuphane/README.md`
+dosyasındadır. Harita verisi © OpenStreetMap katkıda bulunanlar (ODbL). Ayrıntı ve lisans metinleri:
+`NOTICE`.
 
 ## Geliştirici
 

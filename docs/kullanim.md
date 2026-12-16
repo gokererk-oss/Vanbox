@@ -24,7 +24,7 @@ Ana sayfada yukarıdan aşağıya şunlar var:
 
 - **Filmler ve Diziler:** En üstteki büyük kart. Filmleri ve dizileri açar.
 - **Rehberler:** İlk yardım, düğüm, tamir gibi eğitim videoları.
-- **Bilgi:** Vikipedi, tamir rehberleri, afet ve ilk yardım bilgileri. Hepsini görmek için **Tüm arşivler**.
+- **Bilgi:** Vikipedi, tamir rehberleri, afet ve ilk yardım bilgileri, Türkiye haritası. Hepsini görmek için **Tüm arşivler**.
 - **Oyunlar:** Sudoku, Üçle Patlat, Hafıza Kartları, Adam Asmaca. Oyunun adına dokunun.
 - **Kutu Durumu:** Boş yer, kutunun sıcaklığı, hazırlanan videolar. Bir bilgi alınamazsa
   "bilinmiyor" yazar. Sayfanın üstünde kırmızı bir uyarı kutusu çıkarsa kutuyu kuran kişiye söyleyin.
@@ -63,7 +63,38 @@ Ana sayfadaki **Oyunlar** bölümünde oynamak istediğiniz oyuna dokunun. Dört
 
 Hepsi internetsiz çalışır.
 
-## 6. Bilgisayardan film eklemek
+## 6. Harita
+
+Kutuda internetsiz çalışan bir Türkiye haritası var. Yer bakmak, yol planlamak için kullanın.
+
+1. Ana sayfada **Bilgi** bölümündeki **Harita – Türkiye** kartına dokunun.
+   Kart görünmüyorsa harita henüz indirilmemiştir; kutuyu kuran kişiye söyleyin.
+2. Yakınlaştırmak için iki parmak kullanın: parmaklarınızı ekrana koyup birbirinden uzaklaştırın.
+   Uzaklaştırmak için parmaklarınızı birbirine yaklaştırın. Sağ üstteki artı (+) ve eksi (−) düğmeleri de aynı işi yapar.
+3. Haritayı kaydırmak için tek parmakla sürükleyin.
+
+Şehir, köy, yol ve dağ adları Türkçe yazar. Sağ üstteki ay/güneş düğmesi haritayı da koyu ya da açık yapar.
+
+Bu harita **sizin nerede olduğunuzu göstermez**, adres aramaz ve yol tarifi vermez. Bunlar için
+telefona Organic Maps kurun (aşağıda).
+
+## 7. Telefonda yol bulmak: Organic Maps
+
+Organic Maps ücretsiz bir harita uygulamasıdır. Türkiye haritasını bir kez indirirseniz internet
+olmadan da çalışır; telefonun konumunu (GPS) kullanarak nerede olduğunuzu gösterir ve yol tarifi verir.
+Bunu **evdeyken, internet varken** yapın; kutunun Wi-Fi'sinde internet olmayabilir.
+
+1. Telefonunuzda uygulama mağazasını açın: Android'de **Google Play**, iPhone'da **App Store**.
+2. Arama kutusuna `Organic Maps` yazın ve uygulamayı bulun.
+3. **Yükle**'ye (iPhone'da **Al**'a) dokunun. Kurulum bitince uygulamayı açın.
+4. Uygulama konum izni isterse izin verin; böylece haritada nerede olduğunuz görünür.
+5. Uygulama menüsünden harita indirme bölümünü açın, listede **Türkiye**'yi bulun ve indirin.
+   Türkiye birkaç parçadır; hepsini indirin. Biraz yer kaplar, bu yüzden Wi-Fi'de indirin.
+6. İndirme bitince uygulama internetsiz de çalışır. Yolculukta telefonun konumu açık olsun.
+
+Takılırsanız bu adımları kutuyu kuran kişiyle birlikte yapın.
+
+## 8. Bilgisayardan film eklemek
 
 Kutuda **üç ağ klasörü** vardır: **Filmler**, **Diziler** ve **Rehberler**. Bilgisayarınız kutunun
 Wi-Fi'sine bağlıyken bu klasörleri açıp dosya sürükleyebilirsiniz.
@@ -96,7 +127,7 @@ Kopyalama bitince birkaç dakika bekleyin; film **Filmler ve Diziler** bölümü
 kendi yapar, siz bir şey yapmayın. Yeni film listede hemen görünse de hazırlanması bitene kadar
 oynamayabilir. Ana sayfadaki **Kutu Durumu** bölümünde "video hazırlanıyor" yazıyorsa biraz daha bekleyin.
 
-## 7. Dosya adları nasıl olmalı?
+## 9. Dosya adları nasıl olmalı?
 
 Kutu çoğu dosya adını kendisi tanır. Tanımadığı olursa şu örnekleri izleyin:
 
@@ -114,7 +145,7 @@ Kutu çoğu dosya adını kendisi tanır. Tanımadığı olursa şu örnekleri i
 
 Yalnız `.srt` altyazı kullanın.
 
-## 8. Önemli bilgiler
+## 10. Önemli bilgiler
 
 - **Kutu yedek değildir.** Sürüklediğiniz dosya kopyalanır, ama kutu bozulursa kaybolabilir.
   Asıl dosyaları bilgisayarınızda saklayın.
@@ -122,7 +153,7 @@ Yalnız `.srt` altyazı kullanın.
   Wi-Fi'siyle) internete bağlayın. Bağlamazsanız filmler afişsiz görünür, sonra tamamlanır.
 - **Yer sınırlıdır.** Çok büyük dosyalar yer kaplar. 2–4 GB'lık dosyalar idealdir.
 
-## 9. Kutuyu kapatma
+## 11. Kutuyu kapatma
 
 Kutuyu **düzgünce kapatarak** söndürmek en iyisidir. Bunun için kutuyu kuran kişiden kapatmasını isteyin.
 Elektrik kesilirse genellikle bir şey olmaz, ama dosyalar bazen zarar görebilir. Bu yüzden önce kapatın.

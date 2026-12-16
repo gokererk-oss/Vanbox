@@ -36,6 +36,10 @@ class Ayarlar:
         return self.kok / "rehberler"
 
     @property
+    def harita(self) -> Path:
+        return self.kok / "harita"
+
+    @property
     def video_durum(self) -> Path:
         return self.kok / ".video-durum.json"
 

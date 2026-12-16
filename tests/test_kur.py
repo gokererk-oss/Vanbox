@@ -349,6 +349,9 @@ def test_kur_sahte_ortamda_bastan_sona(sahte):
     for d in ("filmler", "diziler", "rehberler"):
         assert oct((kok / "srv/kutu" / d).stat().st_mode & 0o7777) == "0o2775"
         assert f"chown kutu:kutu {kok}/srv/kutu/{d}" in tum
+    # Harita: root yazar (harita-indir.sh), nginx (www-data) okur.
+    assert oct((kok / "srv/kutu/harita").stat().st_mode & 0o7777) == "0o755"
+    assert f"chown root:kutu {kok}/srv/kutu/harita" in c
 
     # Dosyalar
     assert (kok / "opt/aile-kutusu/kutu/ayarlar.py").is_file()
@@ -415,6 +418,8 @@ def test_kur_sahte_ortamda_bastan_sona(sahte):
     assert "Kutu durumu: iyi" in s.stdout
     assert "http://kutu.lan" in s.stdout and "Ev Ağı 'Kutu'" in s.stdout
     assert "\\\\10.42.0.1\\Rehberler" in s.stdout
+    assert "http://kutu.lan/harita/" in s.stdout
+    assert "sudo ./harita-indir.sh" in s.stdout
 
 
 def test_kur_ilk_kurulumda_samba_sifresi_ve_jellyfin_yoneticisi_zorunlu(sahte):
@@ -560,7 +565,7 @@ def test_ssd_evet_ile_bicimlendirir_ve_tekrar_calisir(sahte):
              "defaults,noatime,nofail,x-systemd.device-timeout=10s 0 2")
     fstab = sahte.kok / "etc" / "fstab"
     assert fstab.read_text().splitlines() == ["proc /proc proc defaults 0 0", satir]
-    for d in ("zim", "filmler", "diziler", "rehberler", "jellyfin"):
+    for d in ("zim", "filmler", "diziler", "rehberler", "jellyfin", "harita"):
         assert (sahte.kok / "srv/kutu" / d).is_dir()
 
     # İkinci çalıştırma: disk zaten KUTU etiketli ext4 → onay sorulmaz, biçimlendirilmez.
@@ -592,7 +597,7 @@ def test_betikler_shellcheck():
     if not shutil.which("shellcheck"):
         pytest.skip("shellcheck kurulu değil")
     s = subprocess.run(["shellcheck", "-S", "warning", str(KUR), str(SSD),
-                        str(KOK / "icerik-indir.sh")],
+                        str(KOK / "icerik-indir.sh"), str(KOK / "harita-indir.sh")],
                        capture_output=True, text=True)
     assert s.returncode == 0, s.stdout
 
