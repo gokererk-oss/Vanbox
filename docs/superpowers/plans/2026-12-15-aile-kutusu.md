@@ -453,6 +453,37 @@ aile-kutusu/
 
 ---
 
+### Task 12: Çevrimdışı Türkiye haritası
+
+*(Kullanıcı isteği, 2026-12-16; tasarım §10.)*
+
+**Files:**
+- Create: `kutu/harita.py`, `harita-indir.sh`, `www/harita/index.html`, `www/harita/harita.js`, `www/harita/harita.css`, `www/harita/kutuphane/` (gömülü maplibre-gl.js/.css, pmtiles.js, basemaps.js — sabit sürüm + lisans dosyaları), `www/harita/yazitipleri/` (Noto Sans PBF aralıkları), `www/harita/simgeler/` (Protomaps light/dark sprite), test verisi `tests/web/veri/kucuk.pmtiles` (küçük gerçek çıkarım)
+- Modify: `kutu/durum.py` (`harita` alanı), `www/index.html` + `www/ana.js` (Harita kartı), `sistem/nginx/aile-kutusu.conf` (`location ^~ /harita/veri/ { alias /srv/kutu/harita/; }`), `kur.sh` (`/srv/kutu/harita` klasörü; özet), `ssd-hazirla.sh` (klasör), `README.md`, `docs/kullanim.md` (Harita + Organic Maps), `docs/pi-kontrol-listesi.md`, `NOTICE`
+- Test: `tests/test_harita.py`, `tests/test_durum.py`, `tests/test_yapilandirma.py`, `tests/web/harita.test.mjs`, `tests/web/ana-sayfa.test.mjs`, `tests/test_belgeler.py`
+
+**Interfaces:**
+- `kutu/harita.py`:
+  - Sabitler: `PMTILES_SURUM = "1.31.2"`, `KUTU = (25.6, 35.8, 44.9, 42.2)`, `YAPIM_LISTESI = "https://build-metadata.protomaps.dev/builds.json"`, `YAPIM_TABANI = "https://build.protomaps.com/"`, `YEDEK_GB = 5`.
+  - `def en_yeni_yapim(liste_json: str) -> str` (ör. `"20261215.pmtiles"`; anahtar adına göre en yeni).
+  - `def pmtiles_ikilisi(hedef_klasor: Path, ...) -> Path` — yoksa GitHub sürüm arşivini (`go-pmtiles_<sürüm>_Linux_arm64.tar.gz`, makine mimarisine göre `x86_64` de) ve `checksums.txt`'yi indirir, SHA-256 doğrular, açar; varsa yeniden indirmez.
+  - `def cikar(pmtiles: Path, kaynak_url: str, hedef: Path) -> None` — `pmtiles extract <url> <hedef>.part --bbox=…` (+ `--download-threads` makul), ardından `pmtiles verify`, başarılıysa `os.replace`; hata → `.part` silinir, `HaritaHatasi`.
+  - `def calistir(a: Ayarlar, zorla: bool = False) -> int` — disk bağlı değilse 2; `bilgi.json`'daki yapım en yeniyle aynıysa (ve `zorla` değilse) 0 "güncel"; boş yer < tahmini boyut (dry-run çıktısından ya da 2 GB) + YEDEK_GB ise 1; başarıda `bilgi.json` = `{"yapim": ..., "tarih": "YYYY-MM-DD", "boyut": bayt}`; Türkçe ilerleme satırları.
+  - `main()`: `python3 -m kutu.harita indir [--zorla]`.
+- `harita-indir.sh`: root kontrolü (`${KUR_TEST_EUID:-$EUID}`), tmux önerisi, `exec python3 -m kutu.harita indir "$@"`.
+- `Ayarlar.harita` → `kok / "harita"`.
+- durum.json: `"harita": {"var": bool, "tarih": str|null}` (`turkiye.pmtiles` varlığı + `bilgi.json`).
+- Ana sayfa: `harita.var` ise Bilgi bölümünde "Harita – Türkiye" kartı (`/harita/`), kit tarzında 24 px harita simgesi; yoksa gizli.
+- `/harita/` sayfası: VanBox başlığı + "← Ana sayfa", tema (açık/koyu) `vanbox:tema` ile, MapLibre + pmtiles protokolü, kaynak `/harita/veri/turkiye.pmtiles`, stil `@protomaps/basemaps` ile `lang: "tr"`, glyphs `/harita/yazitipleri/{fontstack}/{range}.pbf`, sprite `/harita/simgeler/<light|dark>`; başlangıç görünümü Türkiye; yakınlaştırma düğmeleri ve ölçek; atıf "© OpenStreetMap katkıda bulunanlar · Protomaps"; dosya yoksa "Harita henüz indirilmedi" mesajı; konum düğmesi yok, küçük not "Konum için telefonda Organic Maps kullanın"; dış istek yok.
+
+- [ ] **Step 1: Failing testler:** `en_yeni_yapim`; `pmtiles_ikilisi` (sahte sunucu, sağlama uyuşmazlığında hata); `cikar` (sahte `pmtiles` betiği: başarılı → dosya yerinde, verify başarısız → `.part` yok ve hata); `calistir` (disk yok 2, güncel 0, yer yetersiz 1, başarıda bilgi.json); durum `harita` alanı; nginx `^~ /harita/veri/` + `nginx -t`; ana sayfa kartı görünür/gizli; harita sayfası küçük test dosyasıyla yüklenir (canvas çizilir, konsol hatası yok, dış istek yok, atıf metni görünür), dosya yokken mesaj; belgeler (README'de `sudo ./harita-indir.sh`, kullanım kılavuzunda Organic Maps).
+- [ ] **Step 2:** FAIL.
+- [ ] **Step 3:** Uygula.
+- [ ] **Step 4:** `pytest -q`, `node --test "tests/web/*.test.mjs"` PASS; harita sayfasının mobil ekran görüntüsü (açık + koyu).
+- [ ] **Step 5:** Commit: `"Çevrimdışı Türkiye haritası"`
+
+---
+
 ## Plan dışı (uygulama sonunda kullanıcıyla)
 
 - Depoyu Pi'ye aktarma yolu (kullanıcının GitHub deposu ya da `.tar.gz`).

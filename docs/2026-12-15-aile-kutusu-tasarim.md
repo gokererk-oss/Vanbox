@@ -231,3 +231,12 @@ aşıyor; Jellyfin diziler için sezon/bölüm düzenini ve afişleri hazır get
 - **"Rehberler" kütüphanesi:** Jellyfin'de üçüncü raf (`/srv/kutu/rehberler`, Samba `[Rehberler]`); kullanıcı kendi eğitim videolarını (ilk yardım, düğüm, tamir) buraya koyar.
 - **Oyunlar:** ana sayfada "Oyunlar" bölümü; çevrimdışı Sudoku, Üçle Patlat (özgün eşleştirme oyunu), Hafıza Kartları, Adam Asmaca.
 - **İsim/logo/arayüz:** kullanıcı ayrı bir tasarım çalışması yapacak; gelen tasarım ana sayfa, oyunlar, Jellyfin girişi ve Wi-Fi adına uygulanacak ("Aile Kutusu" çalışma adı).
+
+## 10. Çevrimdışı Türkiye haritası (kullanıcı kararı, 2026-12-16)
+
+- **Amaç:** ana sayfadan açılan, internetsiz, Türkçe etiketli, yakınlaştırılabilir Türkiye haritası (yer bakmak, rota planlamak). Canlı GPS/navigasyon hedef değil: tarayıcılar konum iznini yalnız https'te verir; bunun için kullanım kılavuzu telefonlara **Organic Maps** (Türkiye haritası önceden indirilmiş) önerir.
+- **Veri:** Protomaps günlük OpenStreetMap yapımından (`https://build.protomaps.com/<tarih>.pmtiles`, liste `https://build-metadata.protomaps.dev/builds.json`) Türkiye kutusu (`25.6,35.8,44.9,42.2`) tam yakınlık (z15) ile çıkarılır: ~1,6 GB, tek dosya `/srv/kutu/harita/turkiye.pmtiles`.
+- **İndirme:** `sudo ./harita-indir.sh` (`python3 -m kutu.harita`): go-pmtiles ikili dosyasını (sabit sürüm v1.31.2, sağlama toplamı doğrulanır) indirir, en yeni yapımı bulur, `.part`'a çıkarır, `pmtiles verify` ile doğrular, atomik yerleştirir, `bilgi.json` yazar; aynı yapım zaten varsa atlar; disk/yer kontrolü.
+- **Görüntüleme:** `/harita/` sayfası; MapLibre GL + pmtiles + @protomaps/basemaps (npm'den sabit sürümler, depoya gömülü), yerel yazı tipleri ve simgeler; açık/koyu VanBox temasıyla uyumlu; "© OpenStreetMap katkıda bulunanlar" atfı; dosya yoksa Türkçe "Harita henüz indirilmedi" mesajı.
+- **Ana sayfa:** harita kurulu ise "Harita" kartı (durum.json `harita` alanı).
+- **Kapsam dışı:** adres arama, yol tarifi, konum.
