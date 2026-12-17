@@ -161,6 +161,8 @@ def test_pi3_komut():
     komut = ffmpeg_komutu(Path("a.mkv"), Path("b.mkv"), _pi3(1080), PI3)
     assert "scale=-2:720" in komut
     assert "h264_v4l2m2m" in komut
+    assert komut[komut.index("-g") + 1] == "60"
+    assert komut[komut.index("-profile:v") + 1] == "high"
     assert komut[komut.index("-b:v") + 1] == "2500k"
     assert komut[komut.index("-pix_fmt") + 1] == "yuv420p"
     dikey = Inceleme(0, "h264", "yuv420p", 1080, 1920, 10.0, [])
@@ -179,4 +181,31 @@ def test_bit_hizi_yoksa_yalniz_cozunurluk():
 
 def test_incele_bit_hizini_okur(ornek_video):
     i = incele(ornek_video("a.mkv", boyut="320x240"))
-    assert i.bit_hizi is None or i.bit_hizi > 0
+    assert isinstance(i.bit_hizi, int) and i.bit_hizi > 0
+
+
+def _sahte_probe(monkeypatch, tmp_path, akis_bit, format_bit):
+    akis = {"index": 0, "codec_type": "video", "codec_name": "h264",
+            "pix_fmt": "yuv420p", "width": 1280, "height": 720}
+    if akis_bit is not None:
+        akis["bit_rate"] = akis_bit
+    bicim = {"duration": "1"}
+    if format_bit is not None:
+        bicim["bit_rate"] = format_bit
+    veri = {"streams": [akis], "format": bicim}
+    monkeypatch.setattr(subprocess, "run", lambda komut, **kw:
+                        subprocess.CompletedProcess(komut, 0, json.dumps(veri), ""))
+    return incele(tmp_path / "k.mkv")
+
+
+def test_bit_hizi_akis_oncelikli(monkeypatch, tmp_path):
+    assert _sahte_probe(monkeypatch, tmp_path, "1000", "2000").bit_hizi == 1000
+
+
+def test_bit_hizi_formata_duser(monkeypatch, tmp_path):
+    assert _sahte_probe(monkeypatch, tmp_path, None, "2000").bit_hizi == 2000
+
+
+def test_bit_hizi_yok_ya_da_sayi_degil(monkeypatch, tmp_path):
+    assert _sahte_probe(monkeypatch, tmp_path, None, None).bit_hizi is None
+    assert _sahte_probe(monkeypatch, tmp_path, "N/A", "x").bit_hizi is None

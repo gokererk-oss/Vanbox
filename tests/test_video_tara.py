@@ -500,7 +500,6 @@ def test_pi5_yedek_yok_hata(ayarlar, ornek_video, monkeypatch):
 
 
 def test_uzun_suren_isareti(ayarlar, ornek_video, monkeypatch):
-    monkeypatch.setenv("KUTU_KODLAYICI", "libx264")
     gorulen = []
     gercek = video._donustur
 
@@ -515,3 +514,50 @@ def test_uzun_suren_isareti(ayarlar, ornek_video, monkeypatch):
     ozet = s.olgun_tara(ayarlar)
     assert gorulen[0]["uzun_suren"] is True
     assert ozet["uzun_suren"] is False
+
+
+def test_iki_kodlayici_da_basarisizsa_iki_hata(ayarlar, ornek_video,
+                                               monkeypatch):
+    monkeypatch.setenv("KUTU_KODLAYICI", "olmayan_kodlayici")
+    monkeypatch.setattr(
+        video, "ffmpeg_komutu",
+        lambda k, h, i, p, yedek=False: ["sh", "-c", "echo " + (
+            "yazilim_hata" if yedek else "donanim_hata") + " >&2; exit 1"])
+    a = replace(ayarlar, cihaz="pi3")
+    s = Sahte()
+    yerlestir(a, ornek_video, "film.mp4", kodek="libx265")
+    s.olgun_tara(a)
+    k = durum(a)["filmler/film.mp4"]
+    assert k["durum"] == "hata"
+    assert k["mesaj"] == "donanım: donanim_hata; yazılım: yazilim_hata"
+
+
+def test_takilan_ffmpeg_oldurulur(tmp_path):
+    gecici = tmp_path / "t.mkv"
+    t0 = time.monotonic()
+    sonuc, mesaj = video._ffmpeg_calistir(
+        ["sleep", "30"], gecici, lambda: False, 0.05, durak_saniye=0.3)
+    assert sonuc == "hata" and "takıldı" in mesaj
+    assert time.monotonic() - t0 < 10
+
+
+def test_takilan_donanim_kodlayici_yedege_duser(ayarlar, ornek_video,
+                                                monkeypatch):
+    a = replace(ayarlar, cihaz="pi3")
+    sayac = []
+
+    def komut(k, h, i, p, yedek=False):
+        sayac.append(yedek)
+        if not yedek:
+            return ["sleep", "30"]
+        return ["sh", "-c", f"echo x > '{h}'"]
+
+    monkeypatch.setattr(video, "ffmpeg_komutu", komut)
+    gercek = video._donustur
+    monkeypatch.setattr(video, "_donustur", lambda *args, **kw: gercek(
+        *args, **kw, durak_saniye=0.3))
+    s = Sahte()
+    yerlestir(a, ornek_video, "film.mp4", kodek="libx265")
+    s.olgun_tara(a)
+    assert sayac == [False, True]
+    assert durum(a)["filmler/film.mkv"]["durum"] == "hazir"

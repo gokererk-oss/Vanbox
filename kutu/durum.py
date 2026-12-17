@@ -95,7 +95,7 @@ def uyarilari_uret(d: dict, p: Profil) -> list[str]:
         u.append("Adaptör 5 A bildirmiyor; SSD'ye yeterli güç gitmeyebilir.")
     hiz = d.get("ssd_usb_mbps")
     if hiz is not None and hiz < p.usb_uyari_mbps:
-        u.append("SSD yavaş porta takılı. Mavi (USB 3) porta takın.")
+        u.append(p.usb_metni)
     s = d.get("sicaklik")
     if s is not None and s >= 80:
         u.append(f"Kutu çok ısındı ({s:.0f} °C). Havalandırmayı kontrol edin.")

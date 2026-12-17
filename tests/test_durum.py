@@ -344,7 +344,7 @@ def test_pi3_usb_ve_voltaj():
     assert durum.uyarilari_uret(d, PI3) == []
     d["ssd_usb_mbps"] = 12
     assert durum.uyarilari_uret(d, PI3) == [
-        "SSD yavaş porta takılı. Mavi (USB 3) porta takın."]
+        "SSD yavaş bağlantıda. Başka bir USB portu ya da kablo deneyin."]
     d = _temel()
     d["voltaj"]["simdi_dusuk"] = True
     assert durum.uyarilari_uret(d, PI3) == [

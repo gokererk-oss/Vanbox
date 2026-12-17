@@ -54,9 +54,10 @@ class Profil:
     kisa_kenar_siniri: int
     bit_hizi_siniri: int | None
     hedef_kisa_kenar: int
-    kodlayici: list[str]
-    yedek_kodlayici: list[str] | None
+    kodlayici: tuple[str, ...]
+    yedek_kodlayici: tuple[str, ...] | None
     usb_uyari_mbps: int
+    usb_metni: str
     adaptor_kontrol: bool
     voltaj_metni: str
 
@@ -65,19 +66,23 @@ _PROFILLER = {
     "pi3": Profil(
         kisa_kenar_siniri=736, bit_hizi_siniri=4_000_000,
         hedef_kisa_kenar=720,
-        kodlayici=["-c:v", "h264_v4l2m2m", "-b:v", "2500k"],
-        yedek_kodlayici=["-c:v", "libx264", "-preset", "ultrafast",
-                         "-crf", "23"],
-        usb_uyari_mbps=480, adaptor_kontrol=False,
+        kodlayici=("-c:v", "h264_v4l2m2m", "-b:v", "2500k", "-g", "60",
+                   "-profile:v", "high"),
+        yedek_kodlayici=("-c:v", "libx264", "-preset", "ultrafast",
+                         "-crf", "23"),
+        usb_uyari_mbps=480,
+        usb_metni=("SSD yavaş bağlantıda. "
+                   "Başka bir USB portu ya da kablo deneyin."), adaptor_kontrol=False,
         voltaj_metni=("Güç yetersiz (düşük voltaj). "
                       "Resmi 5 V / 2,5 A adaptörü kullanın.")),
     "pi5": Profil(
         kisa_kenar_siniri=1088, bit_hizi_siniri=None,
         hedef_kisa_kenar=1080,
-        kodlayici=["-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
-                   "-profile:v", "high"],
+        kodlayici=("-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
+                   "-profile:v", "high"),
         yedek_kodlayici=None,
-        usb_uyari_mbps=5000, adaptor_kontrol=True,
+        usb_uyari_mbps=5000,
+        usb_metni="SSD yavaş porta takılı. Mavi (USB 3) porta takın.", adaptor_kontrol=True,
         voltaj_metni=("Güç yetersiz (düşük voltaj). "
                       "Resmi 27 W adaptörü kullanın.")),
 }
@@ -93,9 +98,9 @@ def profil(a: Ayarlar) -> Profil:
     p = _PROFILLER[a.cihaz]
     ek = os.environ.get("KUTU_KODLAYICI", "").strip()
     if ek:
-        parcalar = [x for x in ek.split(",") if x]
+        parcalar = tuple(x for x in ek.split(",") if x)
         if len(parcalar) == 1:
-            parcalar = ["-c:v", parcalar[0]]
+            parcalar = ("-c:v", parcalar[0])
         p = replace(p, kodlayici=parcalar)
     return p
 

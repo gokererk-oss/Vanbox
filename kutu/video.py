@@ -130,6 +130,7 @@ def ffmpeg_komutu(kaynak: Path, hedef: Path, i: Inceleme, p: Profil,
 # --- Tarama döngüsü -------------------------------------------------------
 
 _KARARLI_SANIYE = 60
+_DURAK_SANIYE = 600.0  # çıktı bu kadar büyümezse ffmpeg takılmış sayılır
 _ATLANAN_SONEKLER = (".part", ".crdownload")
 
 
@@ -242,7 +243,8 @@ def _eski_gecicileri_sil(a: Ayarlar) -> None:
 def _donustur(kaynak: Path, hedef: Path, gecici: Path, i: Inceleme,
               p: Profil, voltaj: Callable[[], bool], yoklama_araligi: float,
               degismedi: Callable[[], bool] = lambda: True,
-              rel: str | None = None) -> tuple[str, str]:
+              rel: str | None = None,
+              durak_saniye: float = _DURAK_SANIYE) -> tuple[str, str]:
     """("tamam"|"hata"|"voltaj"|"degisti", mesaj).
 
     Geçici dosyayı başarısızlıkta siler; kaynak dönüşüm sırasında
@@ -250,23 +252,31 @@ def _donustur(kaynak: Path, hedef: Path, gecici: Path, i: Inceleme,
     """
     _sil(gecici)
     sonuc, mesaj = _ffmpeg_calistir(
-        ffmpeg_komutu(kaynak, gecici, i, p), gecici, voltaj, yoklama_araligi)
+        ffmpeg_komutu(kaynak, gecici, i, p), gecici, voltaj, yoklama_araligi,
+        durak_saniye)
     if sonuc == "hata" and p.yedek_kodlayici:
         _gunluk(f"UYARI: {rel or kaynak.name}: donanım kodlayıcı başarısız, "
                 "yazılım kodlayıcıyla deneniyor")
         _sil(gecici)
+        donanim_hatasi = mesaj
         sonuc, mesaj = _ffmpeg_calistir(
             ffmpeg_komutu(kaynak, gecici, i, p, yedek=True), gecici, voltaj,
-            yoklama_araligi)
+            yoklama_araligi, durak_saniye)
+        if sonuc == "hata":
+            mesaj = f"donanım: {donanim_hatasi}; yazılım: {mesaj}"
     if sonuc != "tamam":
         return sonuc, mesaj
     return _yerlestir(kaynak, hedef, gecici, degismedi)
 
 
 def _ffmpeg_calistir(komut: list[str], gecici: Path,
-                     voltaj: Callable[[], bool], yoklama_araligi: float
+                     voltaj: Callable[[], bool], yoklama_araligi: float,
+                     durak_saniye: float = _DURAK_SANIYE
                      ) -> tuple[str, str]:
-    """("tamam"|"hata"|"voltaj", mesaj); başarısızlıkta geçiciyi siler."""
+    """("tamam"|"hata"|"voltaj", mesaj); başarısızlıkta geçiciyi siler.
+
+    Geçici çıktı `durak_saniye` boyunca büyümezse ffmpeg öldürülür (hata).
+    """
     with tempfile.TemporaryFile() as hata_dosyasi:
         try:
             surec = subprocess.Popen(komut, stdin=subprocess.DEVNULL,
@@ -274,11 +284,25 @@ def _ffmpeg_calistir(komut: list[str], gecici: Path,
                                      stderr=hata_dosyasi)
         except OSError as hata:
             return "hata", f"ffmpeg çalıştırılamadı: {hata}"
+        son_boyut = -1
+        son_artis = time.monotonic()
         while True:
             try:
                 kod = surec.wait(timeout=yoklama_araligi)
                 break
             except subprocess.TimeoutExpired:
+                try:
+                    boyut = gecici.stat().st_size
+                except OSError:
+                    boyut = 0
+                if boyut != son_boyut:
+                    son_boyut, son_artis = boyut, time.monotonic()
+                elif time.monotonic() - son_artis >= durak_saniye:
+                    surec.kill()
+                    surec.wait()
+                    _sil(gecici)
+                    return "hata", ("ffmpeg takıldı (çıktı uzun süre "
+                                    "büyümedi), durduruldu")
                 if voltaj():
                     surec.terminate()
                     try:

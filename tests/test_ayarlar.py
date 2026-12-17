@@ -76,7 +76,7 @@ def test_bilinmeyen_cihaz(tmp_path, deger):
 
 def test_kodlayici_ortam_degiskeni(monkeypatch):
     monkeypatch.setenv("KUTU_KODLAYICI", "libx264")
-    assert profil(Ayarlar()).kodlayici == ["-c:v", "libx264"]
+    assert profil(Ayarlar()).kodlayici == ("-c:v", "libx264")
     monkeypatch.setenv("KUTU_KODLAYICI", "-c:v,libx264,-preset,ultrafast")
-    assert profil(Ayarlar()).kodlayici == ["-c:v", "libx264", "-preset",
-                                           "ultrafast"]
+    assert profil(Ayarlar()).kodlayici == ("-c:v", "libx264", "-preset",
+                                           "ultrafast")
