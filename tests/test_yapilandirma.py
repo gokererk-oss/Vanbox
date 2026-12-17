@@ -267,3 +267,11 @@ def test_nginx_harita_gercek_sunucu(tmp_path):
     finally:
         surec.terminate()
         surec.wait(timeout=10)
+
+
+def test_zram_conf():
+    """Pi 3B (1 GB RAM): zram takası RAM kadar, zstd sıkıştırmalı."""
+    cp = configparser.ConfigParser(interpolation=None)
+    cp.read_string((SISTEM / "zram" / "zram-generator.conf").read_text())
+    assert cp.sections() == ["zram0"]
+    assert dict(cp["zram0"]) == {"zram-size": "ram", "compression-algorithm": "zstd"}

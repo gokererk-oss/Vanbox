@@ -92,7 +92,16 @@ case $ad in
   groupadd|useradd) touch "$D/kullanici-$([ "$ad" = groupadd ] && echo group || echo passwd)-$son" ;;
   smbpasswd) echo "smbpasswd satir=$(wc -l)" >> "$SAHTE_KAYIT"; touch "$D/samba-kutu" ;;
   pdbedit) [ -f "$D/samba-kutu" ] && echo "kutu:999:" ;;
+  swapon)
+    # Etkin takas alanları: SAHTE_SWAPON ya da kur.sh'nin başlattığı zram.
+    [ -n "${SAHTE_SWAPON:-}" ] && printf '%s\n' "$SAHTE_SWAPON"
+    [ -f "$D/zram" ] && echo "/dev/zram0 partition 921.6M 0B 100"
+    exit 0 ;;
   systemctl)
+    if [ "$*" = "start systemd-zram-setup@zram0.service" ]; then
+      [ -z "${SAHTE_ZRAM_HATA:-}" ] || exit 1
+      touch "$D/zram"
+    fi
     if [ "$*" = "restart jellyfin" ]; then
       if [ -f "$KUR_KOK/etc/aile-kutusu/jellyfin.env" ] \
          && [ -d "$KUR_KOK/srv/kutu/jellyfin/veri" ] \
@@ -116,6 +125,7 @@ case $ad in
       "-g connection.interface-name connection show "*) sed -n 2p "$NM/$son" ;;
       "-g connection.autoconnect connection show "*) sed -n 4p "$NM/$son" ;;
       "connection delete "*) rm -f "$NM/$son" ;;
+      "connection up "*) [ -z "${SAHTE_WIFI_HATA:-}" ] || exit 1 ;;
       "connection modify "*)
         f=$NM/$3
         shift 3
@@ -156,8 +166,11 @@ SAHTE_ADLAR = [
     "mount", "mountpoint", "systemctl", "ip", "curl", "gpg", "apt-get",
     "tune2fs", "getent", "groupadd", "useradd", "usermod", "smbpasswd", "chown",
     "systemd-tmpfiles", "raspi-config", "nmcli", "nginx", "testparm", "python3",
-    "pdbedit",
+    "pdbedit", "swapon",
 ]
+PI3 = "Raspberry Pi 3 Model B Rev 1.2"
+PI3_ARTI = "Raspberry Pi 3 Model B Plus Rev 1.3"
+PI5 = "Raspberry Pi 5 Model B Rev 1.0"
 
 
 @pytest.fixture
@@ -186,6 +199,8 @@ def sahte(tmp_path):
         "SAHTE_KAYIT": str(kayit),
         "SAHTE_DURUM": str(durum),
         "SAHTE_PYTHON": sys.executable,
+        # Mevcut testler Pi 5 profiliyle çalışır (main ile aynı davranış).
+        "KUR_MODEL": PI5,
     }
 
     class Ortam:
@@ -514,6 +529,167 @@ def test_usb_wifi_eski_profil_yalniz_basarida_silinir(sahte, basarili):
     else:
         assert (nm / "eski").exists()
         assert "önceki ev Wi-Fi ayarı korundu" in s.stderr
+
+
+# --- Pi 3B -------------------------------------------------------------------
+
+def _ilk_kurulum(sahte, bant_sorusu, **ek):
+    """Yeni kurulum; bant sorusu yalnız Pi 5'te sorulur (Pi 3B'de girdi satırı yok)."""
+    _pi_hazirla(sahte.kok)
+    cevaplar = ["AileKutusu"] + (["a"] if bant_sorusu else []) + [
+        "sifre1234", "sifre1234", "sambasifre", "sambasifre",
+        "yonetici", "jfsifre", "jfsifre", ""]
+    s = sahte.calistir(KUR, girdi="\n".join(cevaplar) + "\n", SAHTE_MOUNTPOINT="0", **ek)
+    assert s.returncode == 0, s.stdout + s.stderr
+    assert "Lütfen a ya da bg yazın." not in s.stdout
+    return s
+
+
+def _onceden_kurulu(sahte, ayarlar):
+    """Önceki kurulumun izleri: AileKutusu profili, Samba kullanıcısı, Jellyfin anahtarı."""
+    kok = sahte.kok
+    _pi_hazirla(kok)
+    nm = sahte.durum / "nm"
+    nm.mkdir()
+    (nm / "ak").write_text("AileKutusu\nwlan0\n802-11-wireless\nyes\n")
+    (kok / "etc/aile-kutusu").mkdir(parents=True)
+    (kok / "etc/aile-kutusu/ayarlar.conf").write_text(ayarlar)
+    (sahte.durum / "samba-kutu").touch()
+    (kok / "etc/aile-kutusu/jellyfin.key").write_text("anahtar\n")
+
+
+@pytest.mark.parametrize("model,cihaz,uyari", [
+    (PI3, "pi3", None),
+    (PI3_ARTI, "pi3", "3B+"),
+    (PI5, "pi5", None),
+    ("Raspberry Pi 4 Model B Rev 1.4", "pi3", "tanınmadı"),
+    ("", "pi3", "tanınmadı"),
+])
+def test_kur_model_algilama(sahte, model, cihaz, uyari):
+    s = _ilk_kurulum(sahte, bant_sorusu=(cihaz == "pi5"), KUR_MODEL=model)
+    ayar = sahte.kok / "etc/aile-kutusu/ayarlar.conf"
+    assert f"CIHAZ='{cihaz}'" in ayar.read_text().splitlines()
+    a = yukle(ayar)
+    assert a.cihaz == cihaz
+    assert a.wifi_bant == ("a" if cihaz == "pi5" else "bg")
+    assert "Pi 5 görünmüyor" not in s.stderr
+    if uyari:
+        assert uyari in s.stderr
+    else:
+        assert "UYARI" not in s.stderr, s.stderr
+    if cihaz == "pi5":
+        assert "main" in s.stdout       # Pi 5'in asıl sürümü main dalı
+    ekle = [x for x in sahte.cagrilar() if x.startswith("nmcli connection add")][0]
+    if cihaz == "pi5":
+        assert "802-11-wireless.band a" in ekle and "802-11-wireless.channel 36" in ekle
+    else:
+        assert "802-11-wireless.band bg" in ekle and "802-11-wireless.channel 6" in ekle
+
+
+def test_kur_model_dosyadan_okunur(sahte):
+    """KUR_MODEL yoksa /proc/device-tree/model okunur (sonundaki NUL atılır)."""
+    del sahte.ortam["KUR_MODEL"]
+    dt = sahte.kok / "proc/device-tree"
+    dt.mkdir(parents=True)
+    (dt / "model").write_bytes(PI3.encode() + b"\0")
+    s = _ilk_kurulum(sahte, bant_sorusu=False)
+    assert "UYARI" not in s.stderr, s.stderr
+    assert yukle(sahte.kok / "etc/aile-kutusu/ayarlar.conf").cihaz == "pi3"
+
+
+@pytest.mark.parametrize("eski,model,beklenen", [
+    ("", PI5, "pi5"),                    # main'den gelen ayar dosyası: CIHAZ yok
+    ("CIHAZ='pi5'\n", PI3, "pi3"),       # SSD Pi 5'ten Pi 3B'ye taşındı
+    ("CIHAZ='pi4'\n", PI3, "pi3"),       # geçersiz değer kurulumu durdurmaz
+])
+def test_kur_cihaz_yeniden_algilanir(sahte, eski, model, beklenen):
+    _onceden_kurulu(sahte, "WIFI_ADI='VanBox'\nWIFI_BANT='bg'\n" + eski + "ZIM_YEDEK_GB=9\n")
+    s = sahte.calistir(KUR, girdi="\n\n\n", SAHTE_MOUNTPOINT="0", KUR_MODEL=model)
+    assert s.returncode == 0, s.stdout + s.stderr
+    ayar = sahte.kok / "etc/aile-kutusu/ayarlar.conf"
+    a = yukle(ayar)
+    assert (a.cihaz, a.wifi_adi, a.wifi_bant, a.zim_yedek_gb) == (beklenen, "VanBox", "bg", 9)
+    assert ayar.read_text().count("CIHAZ=") == 1
+
+
+def test_kur_pi3_bant_zorlanir(sahte):
+    _onceden_kurulu(sahte, "WIFI_ADI='VanBox'\nWIFI_BANT='a'\nCIHAZ='pi3'\n")
+    s = sahte.calistir(KUR, girdi="\n\n\n", SAHTE_MOUNTPOINT="0", KUR_MODEL=PI3)
+    assert s.returncode == 0, s.stdout + s.stderr
+    assert "Pi 3B yalnız 2.4 GHz yayınlar" in s.stderr
+    a = yukle(sahte.kok / "etc/aile-kutusu/ayarlar.conf")
+    assert (a.wifi_bant, a.cihaz) == ("bg", "pi3")
+    duzen = [x for x in sahte.cagrilar() if x.startswith("nmcli connection modify ak")]
+    assert duzen and "802-11-wireless.band bg" in duzen[0]
+    assert "802-11-wireless.channel 6" in duzen[0]
+    assert "802-11-wireless.band a " not in "\n".join(sahte.cagrilar())
+
+
+def test_kur_pi5_bant_korunur(sahte):
+    _onceden_kurulu(sahte, "WIFI_ADI='VanBox'\nWIFI_BANT='a'\n")
+    s = sahte.calistir(KUR, girdi="\n\n\n", SAHTE_MOUNTPOINT="0", KUR_MODEL=PI5)
+    assert s.returncode == 0, s.stdout + s.stderr
+    assert "2.4 GHz yayınlar" not in s.stderr
+    assert yukle(sahte.kok / "etc/aile-kutusu/ayarlar.conf").wifi_bant == "a"
+
+
+@pytest.mark.parametrize("model,ileti", [
+    (PI3, "journalctl -u NetworkManager"),
+    (PI5, "WIFI_BANT='bg' yapıp"),       # main ile aynı ileti
+])
+def test_kur_wifi_baslamazsa_cihaza_gore_ileti(sahte, model, ileti):
+    _onceden_kurulu(sahte, "WIFI_ADI='VanBox'\nWIFI_BANT='a'\n")
+    s = sahte.calistir(KUR, girdi="\n\n\n", SAHTE_MOUNTPOINT="0", KUR_MODEL=model,
+                       SAHTE_WIFI_HATA="1")
+    assert s.returncode != 0
+    assert "Wi-Fi yayını başlatılamadı" in s.stderr and ileti in s.stderr
+
+
+def _zram_cagrilari(c):
+    # Geçici klasör adı test adını (…zram…) içerir; yalnız komutlara bakılır.
+    return [x for x in c if x.startswith("swapon") or "systemd-zram" in x
+            or "zram-generator" in x]
+
+
+def test_kur_pi3_zram(sahte):
+    s = _ilk_kurulum(sahte, bant_sorusu=False, KUR_MODEL=PI3)
+    c = sahte.cagrilar()
+    apt = [x for x in c if x.startswith("apt-get install -y nginx")][0]
+    assert "systemd-zram-generator" in apt.split()
+    hedef = sahte.kok / "etc/systemd/zram-generator.conf"
+    assert hedef.read_text() == (KOK / "sistem/zram/zram-generator.conf").read_text()
+    basla = c.index("systemctl start systemd-zram-setup@zram0.service")
+    yenile = [i for i, x in enumerate(c) if x == "systemctl daemon-reload"]
+    assert yenile and yenile[0] < basla
+    assert c.index(apt) < basla
+    assert "==> Bellek sıkıştırma (zram)" in s.stdout
+    assert "UYARI" not in s.stderr, s.stderr
+    # Kapanış özeti
+    assert "Wi-Fi: 2.4 GHz" in s.stdout
+    assert "Videolar 720p'ye hazırlanır" in s.stdout
+
+
+def test_kur_pi3_zram_zaten_varsa_dokunulmaz(sahte):
+    _ilk_kurulum(sahte, bant_sorusu=False, KUR_MODEL=PI3,
+                 SAHTE_SWAPON="/dev/zram0 partition 1.8G 0B 100")
+    c = sahte.cagrilar()
+    assert not any("systemd-zram-generator" in x.split() for x in c)
+    assert "systemctl start systemd-zram-setup@zram0.service" not in c
+    assert not (sahte.kok / "etc/systemd/zram-generator.conf").exists()
+
+
+def test_kur_pi3_zram_hatasi_kurulumu_durdurmaz(sahte):
+    s = _ilk_kurulum(sahte, bant_sorusu=False, KUR_MODEL=PI3, SAHTE_ZRAM_HATA="1")
+    assert "zram" in s.stderr and "UYARI" in s.stderr
+    assert "VanBox hazır." in s.stdout
+
+
+def test_kur_pi5_zram_yok(sahte):
+    s = _ilk_kurulum(sahte, bant_sorusu=True, KUR_MODEL=PI5)
+    assert _zram_cagrilari(sahte.cagrilar()) == []
+    assert not (sahte.kok / "etc/systemd/zram-generator.conf").exists()
+    assert "zram" not in s.stdout
+    assert "Videolar 720p" not in s.stdout
 
 
 # --- ssd-hazirla.sh ---------------------------------------------------------

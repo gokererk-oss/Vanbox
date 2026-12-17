@@ -5,6 +5,8 @@
 # bağlanın ve SSD'yi hazırlayın (sudo ./ssd-hazirla.sh /dev/sdX).
 # Her adım tekrar çalıştırılabilir. Yeniden kurulumda boş bırakılan şifreler
 # değiştirilmez; Wi-Fi adı ve bandı /etc/aile-kutusu/ayarlar.conf dosyasından okunur.
+# Cihaz modeli her çalıştırmada algılanıp CIHAZ olarak yazılır (pi3 ya da pi5).
+# Pi 3B'de Wi-Fi her zaman 2.4 GHz (kanal 6) ve bellek için zram kullanılır.
 set -Eeuo pipefail
 
 DEPO=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
@@ -25,6 +27,7 @@ BIRIMLER=(kiwix.service kutu-durum.service kutu-durum.timer kutu-video.service k
 ADIM="Başlangıç"
 WIFI_ADI=VanBox
 WIFI_BANT=a
+CIHAZ=pi3
 WIFI_SIFRE=
 SAMBA_SIFRE=
 JF_YONETICI=
@@ -220,13 +223,37 @@ kontrol() {
   fi
   bilgi "İnternet bağlantısı var."
 
+  cihaz_algila
+}
+
+# Modeli okuyup CIHAZ'ı belirler (pi3 ya da pi5). Bu dal Pi 3B içindir.
+# Test kancası: KUR_MODEL (tanımlıysa dosya yerine bu metin kullanılır).
+cihaz_algila() {
   local model=
-  if [ -r "$K/proc/device-tree/model" ]; then
+  if [ -n "${KUR_MODEL+x}" ]; then
+    model=$KUR_MODEL
+  elif [ -r "$K/proc/device-tree/model" ]; then
+    # Dosya NUL baytıyla biter.
     model=$(tr -d '\0' < "$K/proc/device-tree/model")
   fi
   case $model in
-    *"Raspberry Pi 5"*) bilgi "Cihaz: $model" ;;
-    *) uyari "Bu cihaz Raspberry Pi 5 görünmüyor (${model:-bilinmiyor}). Kurulum sürecek ama VanBox Pi 5 için tasarlandı." ;;
+    *"Raspberry Pi 3 Model B Plus"*)
+      CIHAZ=pi3
+      uyari "Bu cihaz Raspberry Pi 3B+ ($model). Bu sürüm Pi 3B için hazırlandı; Pi 3B ayarlarıyla kurulacak ve 5 GHz kullanılmayacak (Wi-Fi 2.4 GHz)."
+      ;;
+    *"Raspberry Pi 3 Model B"*)
+      CIHAZ=pi3
+      bilgi "Cihaz: $model (Pi 3B ayarları: Wi-Fi 2.4 GHz, videolar 720p)"
+      ;;
+    *"Raspberry Pi 5"*)
+      CIHAZ=pi5
+      bilgi "Cihaz: $model (Pi 5 ayarları)"
+      bilgi "Not: Pi 5'in asıl sürümü main dalındadır; bu dal da Pi 5'te CIHAZ=pi5 ayarlarıyla çalışır."
+      ;;
+    *)
+      CIHAZ=pi3
+      uyari "Cihaz tanınmadı (${model:-bilinmiyor}). Bu sürüm Raspberry Pi 3B için; kurulum Pi 3B ayarlarıyla (CIHAZ=pi3) sürecek."
+      ;;
   esac
 }
 
@@ -242,16 +269,26 @@ sorular() {
   adim "Sorular"
   local f=$K$AYAR_DOSYASI degerler cevap
   if [ -f "$f" ]; then
-    # Python tarafıyla (kutu.ayarlar) aynı okuyucu kullanılır.
+    # Python tarafıyla (kutu.ayarlar) aynı okuyucu kullanılır. CIHAZ okunmaz:
+    # yukarıda yeniden algılandı ve üzerine yazılacak (eski ya da geçersiz değer engel olmasın).
     degerler=$(PYTHONPATH="$DEPO" python3 -c '
-import sys
+import sys, tempfile
 from kutu.ayarlar import yukle
-a = yukle(sys.argv[1])
+with open(sys.argv[1], encoding="utf-8") as g:
+    satirlar = [s for s in g if s.partition("=")[0].strip() != "CIHAZ"]
+with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".conf") as t:
+    t.writelines(satirlar)
+    t.flush()
+    a = yukle(t.name)
 print(a.wifi_adi)
 print(a.wifi_bant)
 ' "$f")
     WIFI_ADI=${degerler%%$'\n'*}
     WIFI_BANT=${degerler##*$'\n'}
+    if [ "$CIHAZ" = pi3 ] && [ "$WIFI_BANT" != bg ]; then
+      uyari "Pi 3B yalnız 2.4 GHz yayınlar: $AYAR_DOSYASI içindeki WIFI_BANT='$WIFI_BANT' yerine 'bg' (2.4 GHz, kanal 6) kullanılacak."
+      WIFI_BANT='bg'
+    fi
     bilgi "Wi-Fi adı ve bandı $AYAR_DOSYASI dosyasından alındı: $WIFI_ADI ($(bant_adi "$WIFI_BANT"))"
     bilgi "(Değiştirmek için o dosyayı düzenleyip kur.sh'yi yeniden çalıştırın.)"
   else
@@ -264,14 +301,19 @@ print(a.wifi_bant)
       fi
       echo "Ad en fazla 32 bayt olabilir (Türkçe harfler 2 bayt sayılır)."
     done
-    while true; do
-      sor "Wi-Fi bandı: 5 GHz için a, yalnız eski cihazlar varsa 2.4 GHz için bg [a]: " cevap
-      cevap=${cevap:-a}
-      case $cevap in
-        a|bg) WIFI_BANT=$cevap; break ;;
-        *) echo "Lütfen a ya da bg yazın." ;;
-      esac
-    done
+    if [ "$CIHAZ" = pi3 ]; then
+      WIFI_BANT='bg'
+      bilgi "Wi-Fi bandı: $(bant_adi bg) (Pi 3B yalnız 2.4 GHz yayınlar)."
+    else
+      while true; do
+        sor "Wi-Fi bandı: 5 GHz için a, yalnız eski cihazlar varsa 2.4 GHz için bg [a]: " cevap
+        cevap=${cevap:-a}
+        case $cevap in
+          a|bg) WIFI_BANT=$cevap; break ;;
+          *) echo "Lütfen a ya da bg yazın." ;;
+        esac
+      done
+    fi
   fi
   case $WIFI_BANT in
     a|bg) ;;
@@ -323,12 +365,46 @@ paketler() {
   adim "Paketler kuruluyor (internet hızına göre birkaç dakika sürebilir)"
   export DEBIAN_FRONTEND=noninteractive
   apt-get update
+  local ek=()
+  # Pi 3B (1 GB RAM): zram takası yoksa üreticisi kurulur (Raspberry Pi OS'in
+  # yeni sürümleri zram'ı kendisi açar; o zaman dokunulmaz).
+  if [ "$CIHAZ" = pi3 ] && ! zram_var; then
+    ek=(systemd-zram-generator)
+  fi
   # gpg: depo anahtarı için; dnsmasq-base: NetworkManager paylaşımlı mod (DHCP/DNS) için;
   # tmux: sonraki bakım/kurulumların SSH kopmasından etkilenmemesi için.
-  apt-get install -y nginx kiwix-tools samba ffmpeg smartmontools curl python3 gpg dnsmasq-base tmux
+  apt-get install -y nginx kiwix-tools samba ffmpeg smartmontools curl python3 gpg dnsmasq-base tmux "${ek[@]}"
   jellyfin_deposu
   apt-get update
   apt-get install -y jellyfin
+}
+
+# Etkin bir zram takası var mı? (grep -q yerine: pipefail ile SIGPIPE yanıltmasın.)
+zram_var() {
+  local cikti
+  cikti=$(swapon --show --noheadings 2>/dev/null) || cikti=
+  [[ $cikti == *zram* ]]
+}
+
+# Pi 3B: RAM kadar zstd sıkıştırmalı zram takası. Başarısızlık kurulumu durdurmaz.
+zram() {
+  [ "$CIHAZ" = pi3 ] || return 0
+  adim "Bellek sıkıştırma (zram)"
+  if zram_var; then
+    bilgi "zram takası zaten etkin: atlandı."
+    return 0
+  fi
+  if ! koy sistem/zram/zram-generator.conf /etc/systemd/zram-generator.conf \
+    || ! systemctl daemon-reload \
+    || ! systemctl start systemd-zram-setup@zram0.service; then
+    uyari "zram başlatılamadı; kurulum sürüyor (VanBox zram olmadan da çalışır ama bellek daha çabuk dolar). Ayrıntı için: journalctl -u systemd-zram-setup@zram0"
+    return 0
+  fi
+  if zram_var; then
+    bilgi "zram etkin (RAM kadar, zstd sıkıştırmalı)."
+  else
+    uyari "zram ayarlandı ama henüz etkin görünmüyor; Pi yeniden başlatılınca devreye girer."
+  fi
 }
 
 kullanici() {
@@ -372,7 +448,7 @@ ayarlari_yaz() {
   gecici=$(mktemp "$f.XXXXXX")
   if [ -f "$f" ]; then
     # Kullanıcının eklediği diğer ayarlar korunur.
-    grep -vE '^[[:space:]]*(KOK|WIFI_ADI|WIFI_BANT)[[:space:]]*=' "$f" > "$gecici" || true
+    grep -vE '^[[:space:]]*(KOK|WIFI_ADI|WIFI_BANT|CIHAZ)[[:space:]]*=' "$f" > "$gecici" || true
   else
     printf '# VanBox ayarları. Değiştirdikten sonra: sudo ./kur.sh\n' > "$gecici"
   fi
@@ -380,6 +456,7 @@ ayarlari_yaz() {
     printf 'KOK=%s\n' "$(tirnakla "$KOK")"
     printf 'WIFI_ADI=%s\n' "$(tirnakla "$WIFI_ADI")"
     printf 'WIFI_BANT=%s\n' "$(tirnakla "$WIFI_BANT")"
+    printf 'CIHAZ=%s\n' "$(tirnakla "$CIHAZ")"
   } >> "$gecici"
   chmod 0644 "$gecici"
   mv -f "$gecici" "$f"
@@ -481,6 +558,9 @@ wifi() {
   fi
 
   if ! nmcli connection up "$BAGLANTI" >/dev/null; then
+    if [ "$CIHAZ" = pi3 ]; then
+      hata "Wi-Fi yayını başlatılamadı (2.4 GHz, kanal 6). Pi'yi yeniden başlatıp kur.sh'yi tekrar çalıştırın; ayrıntı için: journalctl -u NetworkManager"
+    fi
     hata "Wi-Fi yayını başlatılamadı. 2.4 GHz denemek için $AYAR_DOSYASI içinde WIFI_BANT='bg' yapıp kur.sh'yi yeniden çalıştırın."
   fi
   bilgi "Wi-Fi yayında: $WIFI_ADI ($(bant_adi "$WIFI_BANT")), adres $HOTSPOT_IP"
@@ -607,6 +687,12 @@ son() {
   printf '  Türkiye haritası: http://kutu.lan/harita/\n'
   printf '  Ağ klasörleri:  \\\\%s\\Filmler, \\\\%s\\Diziler ve \\\\%s\\Rehberler (Windows), smb://%s/Filmler (Mac), kullanıcı: kutu\n' \
     "$HOTSPOT_IP" "$HOTSPOT_IP" "$HOTSPOT_IP" "$HOTSPOT_IP"
+  if [ "$CIHAZ" = pi3 ]; then
+    echo
+    echo "Raspberry Pi 3B ayarları:"
+    echo "  Wi-Fi: 2.4 GHz, kanal 6 (Pi 3B 5 GHz yayınlamaz)."
+    echo "  Videolar 720p'ye hazırlanır: uygun olmayan dosyalar arka planda dönüştürülür."
+  fi
   echo
   echo "Sıradaki adım: Vikipedi arşivlerini indirmek için: sudo ./icerik-indir.sh"
   echo "Ardından çevrimdışı Türkiye haritası için (yaklaşık 1,6 GB): sudo ./harita-indir.sh"
@@ -629,6 +715,7 @@ ana() {
   kontrol
   sorular
   paketler
+  zram
   kullanici
   dosyalar
   wifi

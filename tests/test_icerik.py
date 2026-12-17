@@ -59,6 +59,18 @@ def test_icerik_listesi_video_rehberler():
     assert "# --- Video rehberler / Video tutorials ---" in yol.read_text(encoding="utf-8")
 
 
+def test_icerik_listesi_nopic():
+    """512 GB SSD: İngilizce Vikipedi resimsiz (nopic); resimli (maxi) listede yok."""
+    yol = Path(__file__).parent.parent / "config" / "icerik.conf"
+    metin = yol.read_text(encoding="utf-8")
+    onekler = {s.onek for s in listeyi_oku(metin)}
+    assert "wikipedia_en_all_nopic" in onekler
+    assert "wikipedia_en_all_maxi" not in metin
+    assert "wikipedia_tr_all_maxi" in onekler
+    satir = [x for x in metin.splitlines() if x.startswith("wikipedia") and "en_all_nopic" in x]
+    assert len(satir) == 1 and "# ~55 GB" in satir[0]
+
+
 def test_katalogdan_en_yeni():
     s = katalogdan_bul(KATALOG, "wikipedia_tr_all_maxi")
     assert s is not None
