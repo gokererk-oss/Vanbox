@@ -28,7 +28,7 @@ klasörlerinin iç adları (`aile-kutusu`, `/opt/aile-kutusu`, `/srv/kutu`) değ
 
 - Raspberry Pi 3B (1 GB bellek)
 - **Resmi 5 V / 2,5 A adaptör** (zayıf adaptör düşük voltaj uyarısına ve takılmalara yol açar)
-- **512 GB USB SSD**, kendi güç kablosu olmayan, düşük tüketimli (Pi 3B'nin USB portları SSD'ye az akım verir; kablo tek başına yetmeyen SSD'lerde USB hub gerekebilir)
+- **512 GB USB SSD**, kendi güç kablosu olmayan, düşük tüketimli (Pi 3B'nin USB portları toplam yaklaşık 1,2 A verir ve Ethernet ile aynı veri yolunu paylaşır; bu yüzden portun gücüyle çalışan, az akım çeken bir SSD şarttır. Yine de bağlantı kopuyorsa kendi adaptörü olan bir USB hub ya da kendi güç girişi olan bir SSD kutusu kullanın; adaptörsüz hub akım artırmaz)
 - 32 GB microSD kart (işletim sistemi için)
 - Ethernet kablosu (kurulum sırasında modeme bağlanacak; Pi 3B'nin Ethernet'i 100 Mbps'tir)
 - İsteğe bağlı: USB Wi-Fi çubuğu (kutu yayın yaparken ev Wi-Fi'sine bağlanıp internete çıkmak için)
@@ -41,7 +41,7 @@ klasörlerinin iç adları (`aile-kutusu`, `/opt/aile-kutusu`, `/srv/kutu`) değ
 - Pi 3B 1080p'yi rahat dönüştüremez; **720p** videolar önerilir. 720p bir film genelde
   **1–2 GB** tutar; yani 380 GB'a yüzlerce film sığar. Dosyaları **H.264 (x264) 720p** olarak
   hazırlayın: kutu bunları dönüştürmeden oynatır.
-- **HEVC/x265** (ve VP9, AV1) dosyalar Pi 3B'de çok uzun sürer: çözme işlemi yazılımla yapılır, iki
+- HEVC/x265 gibi yeni biçimler (VP9, AV1 dahil; H.264 olmayan her kaynak) Pi 3B'de çok uzun sürer: çözme işlemi yazılımla yapılır, iki
   saatlik bir film saatlerce işlenebilir. Elinizde varsa önce bilgisayarınızda H.264 720p'ye
   çevirmek daha hızlıdır. Ana sayfada bu durumda "(uzun sürebilir)" yazar.
 - Yer yetmezse, varsayılan listedeki en büyük kalemler Crash Course (~25 GB) ve TED
@@ -150,9 +150,9 @@ Her adım tekrar çalıştırılabilir. Gerçek Pi üzerinde neyi nasıl doğrul
 | `Diziler` | `/srv/kutu/diziler` | Diziler | `Dizi Adı/Season 01/Dizi Adı S01E01.mkv` |
 | `Rehberler` | `/srv/kutu/rehberler` | Rehberler | Serbest (ilk yardım, düğüm, tamir gibi eğitim videoları) |
 
-Tarayıcıda doğrudan oynamayan videolar (HEVC, 10 bit, 720p'den büyük ya da çok yüksek bit hızlı
+Tarayıcıda doğrudan oynamayan videolar (HEVC/x265 gibi yeni biçimler, 10 bit, 720p'den büyük ya da çok yüksek bit hızlı
 dosyalar) arka planda otomatik olarak H.264 720p'ye dönüştürülür (Pi 3B'nin donanım kodlayıcısı
-ile); bu sırada ana sayfada kuyruk görünür. HEVC kaynaklar çok yavaştır (yukarıya bakın).
+ile); bu sırada ana sayfada kuyruk görünür. HEVC/x265 gibi yeni biçimler (VP9, AV1 dahil) çok yavaştır (yukarıya bakın).
 
 Wi-Fi yalnız **2.4 GHz** yayınlanır (Pi 3B 5 GHz bilmez; kurulum bandı kendisi `bg`, kanal 6 yapar).
 Bu yüzden aynı anda yaklaşık **4–6 kişi** 720p izleyebilir; daha fazlasında takılma olur.
@@ -174,7 +174,7 @@ Yeniden kurulumda boş bıraktığınız şifreler değişmez. Wi-Fi adı ve ban
 
 | Uyarı | Anlamı ve çözüm |
 |---|---|
-| Disk bulunamadı. SSD takılı mı? Takılıysa kutuyu yeniden başlatın. | SSD görünmüyor. Kabloyu ve mavi portu kontrol edin, `sudo poweroff` ile kapatıp yeniden açın. Disk yokken SD karta hiçbir şey yazılmaz. |
+| Disk bulunamadı. SSD takılı mı? Takılıysa kutuyu yeniden başlatın. | SSD görünmüyor. Kabloyu ve USB portunu kontrol edin, `sudo poweroff` ile kapatıp yeniden açın. Disk yokken SD karta hiçbir şey yazılmaz. |
 | Disk dolmak üzere (%N dolu). | Diskin %90'ı dolu. Gereksiz videoları silin ya da arşiv listesinden Crash Course / TED satırlarını çıkarın ("SSD'de yer nasıl kullanılır?" bölümüne bakın; yalnız satırı çıkarmak yer açmaz, indirilmiş dosyayı da silmelisiniz). |
 | Güç yetersiz (düşük voltaj). Resmi 5 V / 2,5 A adaptörü kullanın. | Pi yeterli elektrik alamadı. Resmi 5 V / 2,5 A adaptör ve iyi bir kablo kullanın; SSD'nin de çok akım çekmediğinden emin olun. |
 | SSD yavaş bağlantıda. Başka bir USB portu ya da kablo deneyin. | SSD beklenenden yavaş bağlanmış. Başka bir USB portu ya da başka bir kablo deneyin. (Pi 3B'de USB 2 normaldir; uyarı yalnız 480 Mbps'in altına inince çıkar.) |

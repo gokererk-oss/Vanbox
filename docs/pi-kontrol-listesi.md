@@ -128,15 +128,19 @@ Komutlar Pi'ye SSH ile (Ethernet üzerinden) bağlıyken yazılır.
     H.264 film kopyalayın. `journalctl -u kutu-video -f` ile izleyin; bitince
     `ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,profile,pix_fmt,height -of csv=p=0 <dosya>`
   - İyi sonuç: Günlükte `TAMAM: filmler/<dosya> (dönüştürüldü)` var (`HATA:` yok); ffprobe
-    `h264,High,yuv420p,720` (yatay videoda yükseklik 720) veriyor; çıktı `.mkv`; Jellyfin'de
+    kodek `h264`, `pix_fmt` `yuv420p`, yükseklik `720` (yatay videoda) veriyor; profil
+    donanım kodlayıcıda `High`, yazılım yedeğinde `Constrained Baseline` olabilir (ikisi de olur); çıktı `.mkv`; Jellyfin'de
     film *Direct Play* oynuyor. `pgrep -a ffmpeg` sırasında komutta `h264_v4l2m2m` görünmeli
     (görünmüyorsa günlükte yazılım kodlayıcıya düşüldüğü yazar). İşlem süresini not edin.
 - [ ] **Takılan dönüştürme izleniyor**
-  - Nasıl: Bilgi olarak: ffmpeg çıktısı 10 dakika (600 sn) büyümezse video hazırlayıcı işi
-    takılmış sayıp `HATA` olarak işaretler (`kutu/video.py`); kutu kilitlenmez.
-  - İyi sonuç: Uzun HEVC dönüştürmeleri (çıktı sürekli büyüdüğü sürece) kesilmiyor; ana
-    sayfada "(uzun sürebilir)" yazıyor.
-- [ ] **HEVC (H.265) örneği dönüştürülüyor** (Pi 3B'de çok yavaştır; kısa bir klip deneyin)
+  - Nasıl: Bir dönüştürme sürerken `journalctl -u kutu-video | grep -E 'UYARI|HATA|TAMAM'`
+    çalıştırın. Kural: ffmpeg çıktısı 10 dakika (600 sn) büyümezse takılmış sayılıp öldürülür.
+  - İyi sonuç: Çıktı sürekli büyüdüğü sürece (uzun HEVC dönüştürmeleri dahil) iş kesilmiyor; ana
+    sayfada "(uzun sürebilir)" yazıyor. Takılma olursa Pi 3B'de günlükte
+    `UYARI: <dosya>: donanım kodlayıcı başarısız, yazılım kodlayıcıyla deneniyor` çıkar ve iş bir
+    kez yazılım kodlayıcıyla yeniden denenir; `HATA` yalnız o da başarısız olursa yazılır
+    (`donanım: …; yazılım: …`). Kutu kilitlenmiyor, sıradaki videolar işlenmeye devam ediyor.
+- [ ] **HEVC/x265 gibi yeni biçimli örnek dönüştürülüyor** (Pi 3B'de çok yavaştır; kısa bir klip deneyin)
   - Nasıl: Bilgisayardan `\\10.42.0.1\Filmler` klasörüne (kullanıcı `kutu`) bir HEVC
     film kopyalayın. Birkaç dakika sonra ana sayfadaki video kuyruğuna ve
     `journalctl -u kutu-video` çıktısındaki `TAMAM:` / `HATA:` satırlarına bakın.
