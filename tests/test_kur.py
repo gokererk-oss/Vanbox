@@ -16,8 +16,8 @@ from kutu.ayarlar import yukle
 KOK = Path(__file__).resolve().parent.parent
 KUR = KOK / "kur.sh"
 SSD = KOK / "ssd-hazirla.sh"
-ADIMLAR = ["kontrol", "sorular", "paketler", "kullanici", "dosyalar", "wifi",
-           "servisler", "jellyfin", "usb_wifi", "son"]
+ADIMLAR = ["kontrol", "sorular", "paketler", "zram", "jellyfin_paketi", "kullanici",
+           "dosyalar", "wifi", "servisler", "jellyfin", "usb_wifi", "son"]
 
 # Tek sahte betik; adına göre davranır. Her çağrı "ad arg..." olarak kaydedilir.
 SAHTE = r"""#!/bin/bash
@@ -92,6 +92,7 @@ case $ad in
   groupadd|useradd) touch "$D/kullanici-$([ "$ad" = groupadd ] && echo group || echo passwd)-$son" ;;
   smbpasswd) echo "smbpasswd satir=$(wc -l)" >> "$SAHTE_KAYIT"; touch "$D/samba-kutu" ;;
   pdbedit) [ -f "$D/samba-kutu" ] && echo "kutu:999:" ;;
+  dpkg) [ "$1" = --print-architecture ] && echo "${SAHTE_MIMARI:-arm64}" ;;
   swapon)
     # Etkin takas alanları: SAHTE_SWAPON ya da kur.sh'nin başlattığı zram.
     [ -n "${SAHTE_SWAPON:-}" ] && printf '%s\n' "$SAHTE_SWAPON"
@@ -166,7 +167,7 @@ SAHTE_ADLAR = [
     "mount", "mountpoint", "systemctl", "ip", "curl", "gpg", "apt-get",
     "tune2fs", "getent", "groupadd", "useradd", "usermod", "smbpasswd", "chown",
     "systemd-tmpfiles", "raspi-config", "nmcli", "nginx", "testparm", "python3",
-    "pdbedit", "swapon",
+    "pdbedit", "swapon", "dpkg",
 ]
 PI3 = "Raspberry Pi 3 Model B Rev 1.2"
 PI3_ARTI = "Raspberry Pi 3 Model B Plus Rev 1.3"
@@ -284,6 +285,21 @@ def test_kur_ssh_baglantisi_ust_sureclerden_okunur(sahte, tmp_path, sunucu, redd
     assert ("ssd-hazirla.sh" in s.stderr) != reddedilir
 
 
+@pytest.mark.parametrize("mimari", ["armhf", "arm64"])
+def test_kur_64_bit_degilse_cikar(sahte, mimari):
+    """Jellyfin yalnız arm64'te çalışır: 32 bit sistemde kurulum başlamaz."""
+    s = sahte.calistir(KUR, SAHTE_MIMARI=mimari, SAHTE_MOUNTPOINT="1")
+    assert s.returncode != 0
+    assert "dpkg --print-architecture" in sahte.cagrilar()
+    if mimari == "armhf":
+        assert "64-bit" in s.stderr and "armhf" in s.stderr
+        assert "ssd-hazirla.sh" not in s.stderr
+    else:
+        assert "64-bit" not in s.stderr
+        assert "ssd-hazirla.sh" in s.stderr   # mimari geçti, SSD denetiminde durdu
+    assert not any(c.startswith("apt-get") for c in sahte.cagrilar())
+
+
 def test_kur_ssd_bagli_degilse_cikar(sahte):
     s = sahte.calistir(KUR, SAHTE_MOUNTPOINT="1")
     assert s.returncode != 0
@@ -338,7 +354,7 @@ def test_kur_sahte_ortamda_bastan_sona(sahte):
     assert s.returncode == 0, cikti
     assert wifi_sifre not in cikti and "sambasifre" not in cikti and "jfsifre" not in cikti
     basliklar = [x for x in s.stdout.splitlines() if x.startswith("==> ")]
-    assert len(basliklar) == 10, basliklar
+    assert len(basliklar) == 11, basliklar
     c = sahte.cagrilar()
     tum = "\n".join(c)
 
@@ -354,6 +370,9 @@ def test_kur_sahte_ortamda_bastan_sona(sahte):
                              "https://repo.jellyfin.org/debian trixie main")
     assert (kok / "etc/apt/keyrings/jellyfin.gpg").is_file()
     assert any(x.startswith("apt-get install") and "jellyfin" in x.split() for x in c)
+    # Pi 5: temel paketler, sonra Jellyfin paketi (main ile aynı sıra).
+    assert c.index("apt-get install -y jellyfin") > [
+        i for i, x in enumerate(c) if x.startswith("apt-get install -y nginx")][0]
 
     # Kullanıcılar
     assert "usermod -aG video kutu" in tum
@@ -416,6 +435,7 @@ def test_kur_sahte_ortamda_bastan_sona(sahte):
     kur = [i for i, x in enumerate(c) if x.startswith("python3 -m kutu.jellyfin kur")]
     assert len(kur) == 1
     assert "--yonetici yonetici --aile Ayşe, Ali" in c[kur[0]]
+    assert c[kur[0]].endswith(" --bekleme 120")     # Pi 5
     assert "jellyfin-kur sifre=var" in tum
     yeniden = [i for i, x in enumerate(c) if x == "systemctl restart jellyfin"]
     assert len(yeniden) == 2 and yeniden[0] < kur[0] < yeniden[1]
@@ -662,7 +682,12 @@ def test_kur_pi3_zram(sahte):
     yenile = [i for i, x in enumerate(c) if x == "systemctl daemon-reload"]
     assert yenile and yenile[0] < basla
     assert c.index(apt) < basla
+    # zram, Jellyfin paketi kurulmadan (ve Jellyfin başlamadan) önce açılır.
+    assert basla < c.index("apt-get install -y jellyfin")
     assert "==> Bellek sıkıştırma (zram)" in s.stdout
+    # Pi 3B'de Jellyfin'in ilk açılışı yavaştır: 600 s beklenir.
+    kur = [x for x in c if x.startswith("python3 -m kutu.jellyfin kur")]
+    assert len(kur) == 1 and kur[0].endswith(" --bekleme 600")
     assert "UYARI" not in s.stderr, s.stderr
     # Kapanış özeti
     assert "Wi-Fi: 2.4 GHz" in s.stdout

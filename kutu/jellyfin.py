@@ -48,7 +48,8 @@ _ACICI = urllib.request.build_opener(_YonlendirmeyiReddet)
 
 
 class Istemci:
-    def __init__(self, url: str, belirtec: str | None = None, zaman_asimi: float = 30):
+    # Pi 3B'de Jellyfin'in ilk istekleri yavaştır: istek başına 60 s.
+    def __init__(self, url: str, belirtec: str | None = None, zaman_asimi: float = 60):
         self.url = url.rstrip("/")
         self.belirtec = belirtec
         self.zaman_asimi = zaman_asimi
@@ -284,8 +285,10 @@ def main(argv: list[str] | None = None, bekleme: float = 120) -> int:
     kur.add_argument("--url", default="http://127.0.0.1:8096")
     kur.add_argument("--yonetici", required=True)
     kur.add_argument("--aile", default="", help="virgülle ayrılmış kullanıcı adları")
+    kur.add_argument("--bekleme", type=float, default=None,
+                     help=f"Jellyfin'in açılması için beklenecek saniye (varsayılan {bekleme:g})")
     args = ap.parse_args(argv)
-    return _kur(args, bekleme)
+    return _kur(args, bekleme if args.bekleme is None else args.bekleme)
 
 
 if __name__ == "__main__":

@@ -12,3 +12,5 @@ SuccessExitStatus=2
 Nice=15
 IOSchedulingClass=idle
 CPUQuota=300%
+# Bellek dolarsa cekirdek once donusturmeyi (ffmpeg) oldursun, Jellyfin'i degil
+OOMScoreAdjust=500

@@ -370,3 +370,28 @@ def test_kur_sunucu_hic_acilmaz(kur_ortami, capsys):
     assert jellyfin.main(["kur", "--url", f"http://127.0.0.1:{port}",
                           "--yonetici", "b"], bekleme=0.5) == 1
     assert "yanıt vermedi" in capsys.readouterr().err
+
+
+def test_kur_bekleme_secenegi(monkeypatch):
+    """--bekleme (saniye) Jellyfin'in açılmasını bekleme süresini belirler."""
+    alinan = []
+    monkeypatch.setattr(jellyfin, "_kur", lambda args, bekleme: alinan.append(bekleme) or 0)
+    assert jellyfin.main(["kur", "--yonetici", "b", "--bekleme", "600"]) == 0
+    assert jellyfin.main(["kur", "--yonetici", "b"]) == 0
+    assert alinan == [600, 120]
+
+
+def test_kur_bekleme_secenegi_gercek(kur_ortami, capsys):
+    with socket.socket() as k:
+        k.bind(("127.0.0.1", 0))
+        port = k.getsockname()[1]
+    bas = time.monotonic()
+    assert jellyfin.main(["kur", "--url", f"http://127.0.0.1:{port}",
+                          "--yonetici", "b", "--bekleme", "0.5"]) == 1
+    assert time.monotonic() - bas < 30
+    assert "yanıt vermedi" in capsys.readouterr().err
+
+
+def test_istek_zaman_asimi_60():
+    # Pi 3B'de Jellyfin'in ilk istekleri yavaştır.
+    assert jellyfin.Istemci("http://127.0.0.1:1").zaman_asimi == 60

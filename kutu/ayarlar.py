@@ -50,6 +50,7 @@ class Profil:
     """Cihaza (Pi 3B / Pi 5) göre değişen video ve durum eşikleri.
 
     `kodlayici` / `yedek_kodlayici`: ffmpeg'in video kodlayıcı argümanları.
+    `cozme_argumanlari`: girdiden (-i) önce gelen çözme seçenekleri.
     """
     kisa_kenar_siniri: int
     bit_hizi_siniri: int | None
@@ -60,21 +61,25 @@ class Profil:
     usb_metni: str
     adaptor_kontrol: bool
     voltaj_metni: str
+    cozme_argumanlari: tuple[str, ...] = ()
 
 
 _PROFILLER = {
     "pi3": Profil(
         kisa_kenar_siniri=736, bit_hizi_siniri=4_000_000,
         hedef_kisa_kenar=720,
+        # h264_v4l2m2m "high" adını tanımaz; 100 = FF_PROFILE_H264_HIGH.
         kodlayici=("-c:v", "h264_v4l2m2m", "-b:v", "2500k", "-g", "60",
-                   "-profile:v", "high"),
+                   "-profile:v", "100"),
         yedek_kodlayici=("-c:v", "libx264", "-preset", "ultrafast",
                          "-crf", "23"),
         usb_uyari_mbps=480,
         usb_metni=("SSD yavaş bağlantıda. "
                    "Başka bir USB portu ya da kablo deneyin."), adaptor_kontrol=False,
         voltaj_metni=("Güç yetersiz (düşük voltaj). "
-                      "Resmi 5 V / 2,5 A adaptörü kullanın.")),
+                      "Resmi 5 V / 2,5 A adaptörü kullanın."),
+        # 1 GB bellek: yazılım çözme (HEVC, 4K) iş parçacıkları sınırlanır.
+        cozme_argumanlari=("-threads", "2")),
     "pi5": Profil(
         kisa_kenar_siniri=1088, bit_hizi_siniri=None,
         hedef_kisa_kenar=1080,

@@ -112,7 +112,7 @@ def ffmpeg_komutu(kaynak: Path, hedef: Path, i: Inceleme, p: Profil,
     kodlayici = p.yedek_kodlayici if yedek else p.kodlayici
     if kodlayici is None:
         raise ValueError("Profilde yedek kodlayıcı yok")
-    komut = ["ffmpeg", "-nostdin", "-y", "-i", str(kaynak),
+    komut = ["ffmpeg", "-nostdin", "-y", *p.cozme_argumanlari, "-i", str(kaynak),
              "-map", f"0:{i.akis_indeksi}", "-map", "0:a?", "-map", "0:s?",
              "-map", "0:t?", "-map_metadata", "0",
              *kodlayici, "-pix_fmt", "yuv420p"]

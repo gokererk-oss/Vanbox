@@ -203,6 +203,13 @@ kontrol() {
     hata "Proje dosyaları eksik ($DEPO). kur.sh'yi proje klasörünün içinden çalıştırın."
   fi
 
+  # Jellyfin yalnız 64 bit (arm64) sistemde çalışır.
+  local mimari
+  mimari=$(dpkg --print-architecture 2>/dev/null) || mimari=
+  if [ "$mimari" != arm64 ]; then
+    hata "Bu sistem 64 bit değil (mimari: ${mimari:-bilinmiyor}). Jellyfin yalnız 64 bit sistemde çalışır. Raspberry Pi Imager ile SD karta Raspberry Pi OS Lite (64-bit) yazıp kurulumu baştan yapın."
+  fi
+
   # İstemci tarafı yönlendirme yanıltabilir (Wi-Fi ve Ethernet aynı ağdaysa);
   # belirleyici olan, SSH'nin Pi'nin hangi adresine bağlandığıdır.
   local sunucu
@@ -374,6 +381,11 @@ paketler() {
   # gpg: depo anahtarı için; dnsmasq-base: NetworkManager paylaşımlı mod (DHCP/DNS) için;
   # tmux: sonraki bakım/kurulumların SSH kopmasından etkilenmemesi için.
   apt-get install -y nginx kiwix-tools samba ffmpeg smartmontools curl python3 gpg dnsmasq-base tmux "${ek[@]}"
+}
+
+# Jellyfin paketi kurulurken servis de başlar; Pi 3B'de zram ondan önce açılır.
+jellyfin_paketi() {
+  adim "Jellyfin paketi kuruluyor"
   jellyfin_deposu
   apt-get update
   apt-get install -y jellyfin
@@ -602,14 +614,16 @@ servisler() {
 
 jellyfin() {
   adim "Jellyfin (filmler, diziler ve rehberler)"
-  local rc=0 anahtar=$K$AYAR_DIZINI/jellyfin.key
+  local rc=0 anahtar=$K$AYAR_DIZINI/jellyfin.key bekleme=120
+  # Pi 3B'de Jellyfin'in ilk açılışı birkaç dakika sürebilir.
+  [ "$CIHAZ" = pi3 ] && bekleme=600
   # Ortam dosyası (veri/önbellek/günlük SSD'de) ve klasörler önceki adımlarda hazırlandı.
   systemctl daemon-reload
   systemctl enable jellyfin
   systemctl restart jellyfin
   if [ -n "$JF_YONETICI" ]; then
     JELLYFIN_SIFRE="$JF_SIFRE" PYTHONPATH="$KURULUM" \
-      python3 -m kutu.jellyfin kur --yonetici "$JF_YONETICI" --aile "$AILE" || rc=$?
+      python3 -m kutu.jellyfin kur --yonetici "$JF_YONETICI" --aile "$AILE" --bekleme "$bekleme" || rc=$?
     case $rc in
       0) ;;
       10)
@@ -716,6 +730,7 @@ ana() {
   sorular
   paketler
   zram
+  jellyfin_paketi
   kullanici
   dosyalar
   wifi

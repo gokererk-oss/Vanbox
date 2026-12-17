@@ -123,6 +123,8 @@ def test_systemd_birimleri(ad):
         assert cp.get("Service", "CPUQuota") == "300%"
         assert cp.get("Service", "Nice") == "15"
         assert cp.get("Service", "IOSchedulingClass") == "idle"
+        # Bellek dolarsa çekirdek Jellyfin'den önce dönüştürmeyi (ffmpeg) öldürsün.
+        assert cp.get("Service", "OOMScoreAdjust") == "500"
         assert not cp.has_section("Install")
     if ad == "kutu-durum.service":
         assert cp.get("Service", "Type") == "oneshot"

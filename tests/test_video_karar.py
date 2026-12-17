@@ -162,8 +162,11 @@ def test_pi3_komut():
     assert "scale=-2:720" in komut
     assert "h264_v4l2m2m" in komut
     assert komut[komut.index("-g") + 1] == "60"
-    assert komut[komut.index("-profile:v") + 1] == "high"
+    # h264_v4l2m2m'in "high" adlı seçeneği yok; sayısal FF_PROFILE_H264_HIGH.
+    assert komut[komut.index("-profile:v") + 1] == "100"
     assert komut[komut.index("-b:v") + 1] == "2500k"
+    # Yazılım çözme iş parçacığı sınırı girdiden önce (1 GB bellek).
+    assert komut[:komut.index("-i")] == ["ffmpeg", "-nostdin", "-y", "-threads", "2"]
     assert komut[komut.index("-pix_fmt") + 1] == "yuv420p"
     dikey = Inceleme(0, "h264", "yuv420p", 1080, 1920, 10.0, [])
     komut = ffmpeg_komutu(Path("a.mkv"), Path("b.mkv"), dikey, PI3)
@@ -172,6 +175,38 @@ def test_pi3_komut():
                           yedek=True)
     assert "libx264" in yedek and "ultrafast" in yedek
     assert "h264_v4l2m2m" not in yedek
+    assert yedek[:yedek.index("-i")] == ["ffmpeg", "-nostdin", "-y", "-threads", "2"]
+
+
+def test_pi5_komut_main_ile_ayni():
+    """Pi 5 komutunda çözme sınırı yok; girdiden önceki kısım main ile aynı."""
+    assert PI5.cozme_argumanlari == ()
+    komut = ffmpeg_komutu(Path("a.mkv"), Path("b.mkv"), _sahte(2160), PI5)
+    assert "-threads" not in komut
+    assert komut[:komut.index("-i")] == ["ffmpeg", "-nostdin", "-y"]
+
+
+def _kodlayici_var(ad):
+    import shutil
+    if not shutil.which("ffmpeg"):
+        return False
+    s = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"],
+                       capture_output=True, text=True)
+    return f" {ad} " in s.stdout
+
+
+@pytest.mark.skipif(not _kodlayici_var("h264_v4l2m2m"),
+                    reason="ffmpeg ya da h264_v4l2m2m yok")
+def test_pi3_kodlayici_argumanlari_ffmpeg_kabul_eder():
+    """Seçenekler kodlayıcıya geçerli: aygıt yoksa yalnız aygıt hatası çıkar."""
+    s = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-nostdin", *PI3.cozme_argumanlari,
+         "-f", "lavfi", "-i", "testsrc=d=1:s=320x240", *PI3.kodlayici,
+         "-pix_fmt", "yuv420p", "-f", "null", "-"],
+        capture_output=True, text=True, timeout=60)
+    for hata in ("Error setting option", "Unrecognized option",
+                 "Unable to parse option"):
+        assert hata not in s.stderr, s.stderr
 
 
 def test_bit_hizi_yoksa_yalniz_cozunurluk():
