@@ -102,6 +102,7 @@
     else if (isleniyor) metin = '1 video hazırlanıyor';
     else if (bekleyen === 0) metin = 'Hazırlanan video yok';
     else metin = BILINMIYOR;
+    if (v && v.uzun_suren === true) metin += ' (uzun sürebilir)';
     degerYaz('durum-video', metin);
     ek.textContent = isleniyor || 'Videolar';
     ek.title = isleniyor;

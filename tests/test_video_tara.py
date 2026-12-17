@@ -129,7 +129,7 @@ def test_ffmpeg_hatasi_son_satiri_ve_temizlik(ayarlar, ornek_video, monkeypatch)
     once = dosya.read_bytes()
     monkeypatch.setattr(
         video, "ffmpeg_komutu",
-        lambda k, h, i: ["sh", "-c", f"echo ilk >&2; echo son hata >&2; echo > '{h}'; exit 1"])
+        lambda k, h, i, p, yedek=False: ["sh", "-c", f"echo ilk >&2; echo son hata >&2; echo > '{h}'; exit 1"])
     s.olgun_tara(ayarlar)
     d = durum(ayarlar)["filmler/film.mp4"]
     assert d["durum"] == "hata" and d["mesaj"] == "son hata"
@@ -169,7 +169,7 @@ def test_voltaj_donusum_sirasinda_keser(ayarlar, ornek_video, monkeypatch):
     cevaplar = iter([False, True])
     s.voltaj = lambda: next(cevaplar, True)
 
-    def komut(k, h, i):
+    def komut(k, h, i, p, yedek=False):
         return ["sh", "-c", f"echo x > '{h}'; sleep 30"]
 
     monkeypatch.setattr(video, "ffmpeg_komutu", komut)
@@ -277,7 +277,7 @@ def test_siradaki_dosya_degisirse_islenmez(ayarlar, ornek_video, monkeypatch):
     s.t += 61
     cagrilar = []
 
-    def komut(k, h, i):
+    def komut(k, h, i, p, yedek=False):
         cagrilar.append(k.name)
         return ["sh", "-c", f"echo x > '{h}'; echo yeni >> '{b}'"]
 
@@ -296,7 +296,7 @@ def test_kaynak_donusum_sirasinda_degisirse_silinmez(ayarlar, ornek_video, monke
     s.t += 61
     monkeypatch.setattr(
         video, "ffmpeg_komutu",
-        lambda k, h, i: ["sh", "-c", f"echo x > '{h}'; echo yeni >> '{k}'"])
+        lambda k, h, i, p, yedek=False: ["sh", "-c", f"echo x > '{h}'; echo yeni >> '{k}'"])
     s.tara(ayarlar)
     assert dosya.read_bytes().endswith(b"yeni\n")
     assert not (ayarlar.filmler / "film.mkv").exists()
@@ -312,7 +312,7 @@ def test_kaynak_mkv_donusum_sirasinda_degisirse_ezilmez(ayarlar, ornek_video, mo
     s.t += 61
     monkeypatch.setattr(
         video, "ffmpeg_komutu",
-        lambda k, h, i: ["sh", "-c", f"echo x > '{h}'; echo yeni >> '{k}'"])
+        lambda k, h, i, p, yedek=False: ["sh", "-c", f"echo x > '{h}'; echo yeni >> '{k}'"])
     s.tara(ayarlar)
     assert dosya.read_bytes().endswith(b"yeni\n")
     assert list(ayarlar.filmler.glob(".*kutu-tmp*")) == []
@@ -422,10 +422,10 @@ def test_dokunulmayanlar_donusumden_once_islenir(ayarlar, ornek_video, monkeypat
     donusum_aninda = []
     orijinal = video.ffmpeg_komutu
 
-    def komut(k, h, i):
+    def komut(k, h, i, p, yedek=False):
         donusum_aninda.append((durum(ayarlar)["filmler/b.mp4"]["durum"],
                                s.yenileme))
-        return orijinal(k, h, i)
+        return orijinal(k, h, i, p)
 
     monkeypatch.setattr(video, "ffmpeg_komutu", komut)
     s.tara(ayarlar)
@@ -476,3 +476,42 @@ def test_yeniden_dene_disk_bagli_degilse(tmp_path, monkeypatch):
     a = Ayarlar(kok=kok, calisma=tmp_path / "calisma")
     assert video.yeniden_dene(a) == 2
     assert not a.video_durum.exists()
+
+
+def test_donanim_kodlayici_basarisizsa_yaziliama_duser(ayarlar, ornek_video,
+                                                       monkeypatch, capsys):
+    monkeypatch.setenv("KUTU_KODLAYICI", "olmayan_kodlayici")
+    a = replace(ayarlar, cihaz="pi3")
+    s = Sahte()
+    yerlestir(a, ornek_video, "film.mp4", kodek="libx265")
+    s.olgun_tara(a)
+    assert durum(a)["filmler/film.mkv"]["durum"] == "hazir"
+    assert "UYARI: filmler/film.mp4: donanım kodlayıcı başarısız, " \
+        "yazılım kodlayıcıyla deneniyor" in capsys.readouterr().err
+    assert not list(a.filmler.glob(".*kutu-tmp*"))
+
+
+def test_pi5_yedek_yok_hata(ayarlar, ornek_video, monkeypatch):
+    monkeypatch.setenv("KUTU_KODLAYICI", "olmayan_kodlayici")
+    s = Sahte()
+    yerlestir(ayarlar, ornek_video, "film.mp4", kodek="libx265")
+    s.olgun_tara(ayarlar)
+    assert durum(ayarlar)["filmler/film.mp4"]["durum"] == "hata"
+
+
+def test_uzun_suren_isareti(ayarlar, ornek_video, monkeypatch):
+    monkeypatch.setenv("KUTU_KODLAYICI", "libx264")
+    gorulen = []
+    gercek = video._donustur
+
+    def izle(*args, **kw):
+        gorulen.append(json.loads(
+            (ayarlar.calisma / "video.json").read_text(encoding="utf-8")))
+        return gercek(*args, **kw)
+
+    monkeypatch.setattr(video, "_donustur", izle)
+    s = Sahte()
+    yerlestir(ayarlar, ornek_video, "film.mp4", kodek="libx265")
+    ozet = s.olgun_tara(ayarlar)
+    assert gorulen[0]["uzun_suren"] is True
+    assert ozet["uzun_suren"] is False

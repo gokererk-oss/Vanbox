@@ -10,7 +10,7 @@ def ayarlar(tmp_path, monkeypatch) -> Ayarlar:
     calisma = tmp_path / "calisma"
     kok.mkdir()
     calisma.mkdir()
-    return Ayarlar(kok=kok, calisma=calisma)
+    return Ayarlar(kok=kok, calisma=calisma, cihaz="pi5")
 
 
 @pytest.fixture

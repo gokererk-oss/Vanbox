@@ -4,27 +4,31 @@ from pathlib import Path
 
 import pytest
 
+from kutu.ayarlar import Ayarlar, profil
 from kutu.video import (
     Inceleme, VideoHatasi, ffmpeg_komutu, hedef_adi, incele, karar,
 )
+
+PI5 = profil(Ayarlar(cihaz="pi5"))
+PI3 = profil(Ayarlar(cihaz="pi3"))
 
 
 def test_h264_1080p_dokunulmaz(ornek_video):
     i = incele(ornek_video("a.mkv"))
     assert (i.kodek, i.piksel, i.yukseklik) == ("h264", "yuv420p", 1080)
-    assert karar(i) == "dokunma"
+    assert karar(i, PI5) == "dokunma"
 
 
 def test_hevc_donusturulur(ornek_video):
     i = incele(ornek_video("a.mkv", kodek="libx265", boyut="320x240"))
     assert i.kodek == "hevc"
-    assert karar(i) == "donustur"
+    assert karar(i, PI5) == "donustur"
 
 
 def test_10bit_h264_donusturulur(ornek_video):
     i = incele(ornek_video("a.mkv", piksel="yuv420p10le", boyut="320x240"))
     assert i.kodek == "h264"
-    assert karar(i) == "donustur"
+    assert karar(i, PI5) == "donustur"
 
 
 def _sahte(yukseklik, kodek="h264", piksel="yuv420p"):
@@ -33,17 +37,17 @@ def _sahte(yukseklik, kodek="h264", piksel="yuv420p"):
 
 def test_4k_donusturulur_ve_olceklenir():
     i = _sahte(2160)
-    assert karar(i) == "donustur"
-    komut = ffmpeg_komutu(Path("a.mkv"), Path("b.mkv"), i)
+    assert karar(i, PI5) == "donustur"
+    komut = ffmpeg_komutu(Path("a.mkv"), Path("b.mkv"), i, PI5)
     assert "scale=-2:1080" in komut
-    assert "-vf" not in ffmpeg_komutu(Path("a.mkv"), Path("b.mkv"), _sahte(1080, "hevc"))
+    assert "-vf" not in ffmpeg_komutu(Path("a.mkv"), Path("b.mkv"), _sahte(1080, "hevc"), PI5)
 
 
 def test_sinir_degerleri():
-    assert karar(_sahte(1088)) == "dokunma"
-    assert karar(_sahte(1089)) == "donustur"
-    assert karar(_sahte(720, piksel="yuvj420p")) == "dokunma"
-    assert karar(_sahte(720, piksel="yuv444p")) == "donustur"
+    assert karar(_sahte(1088), PI5) == "dokunma"
+    assert karar(_sahte(1089), PI5) == "donustur"
+    assert karar(_sahte(720, piksel="yuvj420p"), PI5) == "dokunma"
+    assert karar(_sahte(720, piksel="yuv444p"), PI5) == "donustur"
 
 
 def test_kapak_resmi_atlanir(ornek_video):
@@ -79,7 +83,7 @@ def test_mov_text_srt_olur(ornek_video):
     dosya = ornek_video("s.mp4", mov_text=True, boyut="320x240", kodek="libx265")
     i = incele(dosya)
     assert "mov_text" in i.altyazi_kodekleri
-    komut = ffmpeg_komutu(dosya, hedef_adi(dosya), i)
+    komut = ffmpeg_komutu(dosya, hedef_adi(dosya), i, PI5)
     assert komut[komut.index("-c:s") + 1] == "srt"
 
 
@@ -87,7 +91,7 @@ def test_komut_gercekten_calisir(ornek_video, tmp_path):
     kaynak = ornek_video("h.mkv", kodek="libx265", boyut="320x240")
     hedef = tmp_path / "cikti.mkv"
     i = incele(kaynak)
-    subprocess.run(ffmpeg_komutu(kaynak, hedef, i), check=True, capture_output=True)
+    subprocess.run(ffmpeg_komutu(kaynak, hedef, i, PI5), check=True, capture_output=True)
     c = incele(hedef)
     assert (c.kodek, c.piksel) == ("h264", "yuv420p")
     ses = subprocess.run(
@@ -102,7 +106,7 @@ def test_turkce_ve_ozel_karakterli_ad(ornek_video):
     hedef = hedef_adi(kaynak)
     assert hedef.name == 'Esaretin Bedeli (1994) – "Özel".mkv'
     i = incele(kaynak)
-    subprocess.run(ffmpeg_komutu(kaynak, hedef, i), check=True, capture_output=True)
+    subprocess.run(ffmpeg_komutu(kaynak, hedef, i, PI5), check=True, capture_output=True)
     assert incele(hedef).kodek == "h264"
 
 
@@ -123,16 +127,56 @@ def test_ffprobe_hatasi(tmp_path):
 
 def test_dikey_telefon_videosu_dokunulmaz():
     dikey = Inceleme(0, "h264", "yuv420p", 1080, 1920, 10.0, [])
-    assert karar(dikey) == "dokunma"
-    assert karar(Inceleme(0, "h264", "yuv420p", 1088, 1920, 10.0, [])) == "dokunma"
-    assert karar(Inceleme(0, "h264", "yuv420p", 1089, 1940, 10.0, [])) == "donustur"
+    assert karar(dikey, PI5) == "dokunma"
+    assert karar(Inceleme(0, "h264", "yuv420p", 1088, 1920, 10.0, []), PI5) == "dokunma"
+    assert karar(Inceleme(0, "h264", "yuv420p", 1089, 1940, 10.0, []), PI5) == "donustur"
 
 
 def test_dikey_4k_kisa_kenar_1080_olur():
     dikey = Inceleme(0, "h264", "yuv420p", 2160, 3840, 10.0, [])
-    assert karar(dikey) == "donustur"
-    komut = ffmpeg_komutu(Path("a.mp4"), Path("b.mkv"), dikey)
+    assert karar(dikey, PI5) == "donustur"
+    komut = ffmpeg_komutu(Path("a.mp4"), Path("b.mkv"), dikey, PI5)
     assert komut[komut.index("-vf") + 1] == "scale=1080:-2"
     # dikey 1080x1920 HEVC ölçeklenmez
     hevc = Inceleme(0, "hevc", "yuv420p", 1080, 1920, 10.0, [])
-    assert "-vf" not in ffmpeg_komutu(Path("a.mp4"), Path("b.mkv"), hevc)
+    assert "-vf" not in ffmpeg_komutu(Path("a.mp4"), Path("b.mkv"), hevc, PI5)
+
+
+def _pi3(yukseklik, kodek="h264", piksel="yuv420p", bit=None, genislik=None):
+    return Inceleme(0, kodek, piksel, genislik or yukseklik * 16 // 9,
+                    yukseklik, 10.0, [], bit)
+
+
+def test_pi3_kararlar():
+    assert karar(_pi3(720, bit=3_000_000), PI3) == "dokunma"
+    assert karar(_pi3(1080), PI3) == "donustur"
+    assert karar(Inceleme(0, "h264", "yuv420p", 720, 1280, 10.0, [], 2_000_000),
+                 PI3) == "dokunma"
+    assert karar(_pi3(720, bit=8_000_000), PI3) == "donustur"
+    assert karar(_pi3(720, bit=4_000_000), PI3) == "dokunma"
+    assert karar(_pi3(720, kodek="hevc"), PI3) == "donustur"
+
+
+def test_pi3_komut():
+    komut = ffmpeg_komutu(Path("a.mkv"), Path("b.mkv"), _pi3(1080), PI3)
+    assert "scale=-2:720" in komut
+    assert "h264_v4l2m2m" in komut
+    assert komut[komut.index("-b:v") + 1] == "2500k"
+    assert komut[komut.index("-pix_fmt") + 1] == "yuv420p"
+    dikey = Inceleme(0, "h264", "yuv420p", 1080, 1920, 10.0, [])
+    komut = ffmpeg_komutu(Path("a.mkv"), Path("b.mkv"), dikey, PI3)
+    assert komut[komut.index("-vf") + 1] == "scale=720:-2"
+    yedek = ffmpeg_komutu(Path("a.mkv"), Path("b.mkv"), _pi3(1080), PI3,
+                          yedek=True)
+    assert "libx264" in yedek and "ultrafast" in yedek
+    assert "h264_v4l2m2m" not in yedek
+
+
+def test_bit_hizi_yoksa_yalniz_cozunurluk():
+    assert karar(_pi3(720, bit=None), PI3) == "dokunma"
+    assert karar(_pi3(1080, bit=None), PI3) == "donustur"
+
+
+def test_incele_bit_hizini_okur(ornek_video):
+    i = incele(ornek_video("a.mkv", boyut="320x240"))
+    assert i.bit_hizi is None or i.bit_hizi > 0

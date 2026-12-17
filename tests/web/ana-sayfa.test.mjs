@@ -445,3 +445,16 @@ test('dosya adı HTML olarak yorumlanmaz', async () => {
     fs.unlinkSync(path.join(burasi, '.gecici.json'));
   }
 });
+
+test('uzun süren video işaretlenir', async () => {
+  const d = JSON.parse(fs.readFileSync(path.join(burasi, 'durum-ornek.json'), 'utf8'));
+  d.video.uzun_suren = true;
+  fs.writeFileSync(path.join(burasi, '.gecici-uzun.json'), JSON.stringify(d));
+  try {
+    const s = await ac('.gecici-uzun.json');
+    assert.match(await s.locator('#durum-video').innerText(), /2 video hazırlanıyor \(uzun sürebilir\)/);
+    await s.kapat();
+  } finally {
+    fs.unlinkSync(path.join(burasi, '.gecici-uzun.json'));
+  }
+});

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import os
 import shlex
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 VARSAYILAN_YOL = Path("/etc/aile-kutusu/ayarlar.conf")
@@ -18,6 +18,7 @@ class Ayarlar:
     jellyfin_url: str = "http://127.0.0.1:8096/jellyfin"
     jellyfin_anahtar: Path = Path("/etc/aile-kutusu/jellyfin.key")
     zim_yedek_gb: int = 5
+    cihaz: str = "pi3"
 
     @property
     def zim(self) -> Path:
@@ -42,6 +43,61 @@ class Ayarlar:
     @property
     def video_durum(self) -> Path:
         return self.kok / ".video-durum.json"
+
+
+@dataclass(frozen=True)
+class Profil:
+    """Cihaza (Pi 3B / Pi 5) göre değişen video ve durum eşikleri.
+
+    `kodlayici` / `yedek_kodlayici`: ffmpeg'in video kodlayıcı argümanları.
+    """
+    kisa_kenar_siniri: int
+    bit_hizi_siniri: int | None
+    hedef_kisa_kenar: int
+    kodlayici: list[str]
+    yedek_kodlayici: list[str] | None
+    usb_uyari_mbps: int
+    adaptor_kontrol: bool
+    voltaj_metni: str
+
+
+_PROFILLER = {
+    "pi3": Profil(
+        kisa_kenar_siniri=736, bit_hizi_siniri=4_000_000,
+        hedef_kisa_kenar=720,
+        kodlayici=["-c:v", "h264_v4l2m2m", "-b:v", "2500k"],
+        yedek_kodlayici=["-c:v", "libx264", "-preset", "ultrafast",
+                         "-crf", "23"],
+        usb_uyari_mbps=480, adaptor_kontrol=False,
+        voltaj_metni=("Güç yetersiz (düşük voltaj). "
+                      "Resmi 5 V / 2,5 A adaptörü kullanın.")),
+    "pi5": Profil(
+        kisa_kenar_siniri=1088, bit_hizi_siniri=None,
+        hedef_kisa_kenar=1080,
+        kodlayici=["-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
+                   "-profile:v", "high"],
+        yedek_kodlayici=None,
+        usb_uyari_mbps=5000, adaptor_kontrol=True,
+        voltaj_metni=("Güç yetersiz (düşük voltaj). "
+                      "Resmi 27 W adaptörü kullanın.")),
+}
+
+
+def profil(a: Ayarlar) -> Profil:
+    """Ayarlardaki cihaza ait profil.
+
+    KUTU_KODLAYICI ortam değişkeni (yalnız test/tanı): birincil kodlayıcıyı
+    değiştirir. Virgülle ayrılmış ffmpeg argümanları ("-c:v,libx264") ya da
+    tek bir kodlayıcı adı ("libx264" -> ["-c:v", "libx264"]).
+    """
+    p = _PROFILLER[a.cihaz]
+    ek = os.environ.get("KUTU_KODLAYICI", "").strip()
+    if ek:
+        parcalar = [x for x in ek.split(",") if x]
+        if len(parcalar) == 1:
+            parcalar = ["-c:v", parcalar[0]]
+        p = replace(p, kodlayici=parcalar)
+    return p
 
 
 def _oku(yol: Path) -> dict[str, str]:
@@ -80,6 +136,11 @@ def yukle(yol: Path | None = None) -> Ayarlar:
             raise ValueError(
                 f"ZIM_YEDEK_GB sayı olmalı, bulunan: {d['ZIM_YEDEK_GB']!r}"
             ) from None
+    if "CIHAZ" in d:
+        if d["CIHAZ"] not in _PROFILLER:
+            raise ValueError(
+                f"CIHAZ pi3 ya da pi5 olmalı, bulunan: {d['CIHAZ']!r}")
+        alanlar["cihaz"] = d["CIHAZ"]
     return Ayarlar(**alanlar)
 
 

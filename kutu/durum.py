@@ -14,7 +14,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Sequence
 
-from kutu.ayarlar import Ayarlar, disk_bagli_mi, yukle
+from kutu.ayarlar import Ayarlar, Profil, disk_bagli_mi, profil, yukle
 
 ADAPTOR_YOLU = Path("/proc/device-tree/chosen/power/max_current")
 SERVIS_ADLARI = {
@@ -81,7 +81,7 @@ def kitaplari_oku(library_xml: Path) -> list[dict]:
     return kitaplar
 
 
-def uyarilari_uret(d: dict) -> list[str]:
+def uyarilari_uret(d: dict, p: Profil) -> list[str]:
     u: list[str] = []
     disk = d.get("disk") or {}
     if not disk.get("bagli"):
@@ -90,11 +90,11 @@ def uyarilari_uret(d: dict) -> list[str]:
         u.append(f"Disk dolmak üzere (%{disk['yuzde_dolu']} dolu).")
     v = d.get("voltaj") or {}
     if v.get("simdi_dusuk") or v.get("daha_once_dusuk"):
-        u.append("Güç yetersiz (düşük voltaj). Resmi 27 W adaptörü kullanın.")
+        u.append(p.voltaj_metni)
     if d.get("adaptor_5a") is False:
         u.append("Adaptör 5 A bildirmiyor; SSD'ye yeterli güç gitmeyebilir.")
     hiz = d.get("ssd_usb_mbps")
-    if hiz is not None and hiz < 5000:
+    if hiz is not None and hiz < p.usb_uyari_mbps:
         u.append("SSD yavaş porta takılı. Mavi (USB 3) porta takın.")
     s = d.get("sicaklik")
     if s is not None and s >= 80:
@@ -229,6 +229,7 @@ def _harita_bilgisi(a: Ayarlar, disk_bagli: bool) -> dict:
 
 
 def topla(a: Ayarlar, sys_kok: Path = Path("/sys")) -> dict:
+    p = profil(a)
     disk = _disk_bilgisi(a)
     ana = _ana_disk(a, sys_kok) if disk["bagli"] else None
     d = {
@@ -237,7 +238,7 @@ def topla(a: Ayarlar, sys_kok: Path = Path("/sys")) -> dict:
         "disk": disk,
         "sicaklik": _sicaklik(sys_kok),
         "voltaj": _voltaj(),
-        "adaptor_5a": adaptor_5a_mi(),
+        "adaptor_5a": adaptor_5a_mi() if p.adaptor_kontrol else None,
         "ssd_usb_mbps": usb_hizi(ana, sys_kok) if ana else None,
         "ssd_yipranma": _yipranma(ana) if ana else None,
         "servisler": {k: _servis(k) for k in SERVIS_ADLARI},
@@ -245,7 +246,7 @@ def topla(a: Ayarlar, sys_kok: Path = Path("/sys")) -> dict:
         "video": _video_oku(a),
         "harita": _harita_bilgisi(a, disk["bagli"]),
     }
-    d["uyarilar"] = uyarilari_uret(d)
+    d["uyarilar"] = uyarilari_uret(d, p)
     return d
 
 

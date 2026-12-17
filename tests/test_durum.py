@@ -6,6 +6,7 @@ import sys
 from dataclasses import replace
 
 from kutu import durum
+from kutu.ayarlar import Ayarlar, profil
 
 KOK_DIZIN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -51,6 +52,9 @@ def test_kitaplari_oku(tmp_path):
                   "url": "/wiki/content/wikipedia_tr_all_maxi_2026-10"}]
     assert durum.kitaplari_oku(tmp_path / "yok.xml") == []
 
+PI5 = profil(Ayarlar(cihaz="pi5"))
+PI3 = profil(Ayarlar(cihaz="pi3"))
+
 
 def _temel():
     return {
@@ -69,12 +73,12 @@ def test_disk_yok_uyarisi():
     d = _temel()
     d["disk"] = {"bagli": False, "toplam": None, "bos": None,
                  "yuzde_dolu": None}
-    assert durum.uyarilari_uret(d) == [
+    assert durum.uyarilari_uret(d, PI5) == [
         "Disk bulunamadı. SSD takılı mı? Takılıysa kutuyu yeniden başlatın."]
 
 
 def test_uyari_yok():
-    assert durum.uyarilari_uret(_temel()) == []
+    assert durum.uyarilari_uret(_temel(), PI5) == []
 
 
 def test_uyari_metinleri():
@@ -88,7 +92,7 @@ def test_uyari_metinleri():
                       "smbd": False}
     d["video"] = {"hatalar": ["a", "b"]}
     d["ssd_yipranma"] = 85
-    assert durum.uyarilari_uret(d) == [
+    assert durum.uyarilari_uret(d, PI5) == [
         "Disk dolmak üzere (%93 dolu).",
         "Güç yetersiz (düşük voltaj). Resmi 27 W adaptörü kullanın.",
         "Adaptör 5 A bildirmiyor; SSD'ye yeterli güç gitmeyebilir.",
@@ -298,7 +302,7 @@ def test_metin_hazirlanamayan_videolari_listeler():
     d["video"] = {"hatalar": [
         "filmler/bozuk.mkv: Dosya incelenemedi (bozuk.mkv): EBML\nikinci satır",
         "diziler/D/S01/b.mp4: aynı adlı mkv zaten var"]}
-    d["uyarilar"] = durum.uyarilari_uret(d)
+    d["uyarilar"] = durum.uyarilari_uret(d, PI5)
     satirlar = durum.metin(d).splitlines()
     i = satirlar.index("- 2 video hazırlanamadı.")
     assert satirlar[i + 1:i + 3] == [
@@ -331,3 +335,21 @@ def test_harita_disk_bagli_degilse_yok(tmp_path, monkeypatch):
     (kok / "harita" / "turkiye.pmtiles").write_bytes(b"x")
     a = Ayarlar(kok=kok, calisma=tmp_path / "calisma")
     assert durum.topla(a, sys_kok=tmp_path)["harita"] == {"var": False, "tarih": None}
+
+
+def test_pi3_usb_ve_voltaj():
+    d = _temel()
+    d["ssd_usb_mbps"] = 480
+    d["adaptor_5a"] = None
+    assert durum.uyarilari_uret(d, PI3) == []
+    d["ssd_usb_mbps"] = 12
+    assert durum.uyarilari_uret(d, PI3) == [
+        "SSD yavaş porta takılı. Mavi (USB 3) porta takın."]
+    d = _temel()
+    d["voltaj"]["simdi_dusuk"] = True
+    assert durum.uyarilari_uret(d, PI3) == [
+        "Güç yetersiz (düşük voltaj). Resmi 5 V / 2,5 A adaptörü kullanın."]
+
+
+def test_pi3_adaptor_toplanmaz(ayarlar):
+    assert durum.topla(replace(ayarlar, cihaz="pi3"))["adaptor_5a"] is None

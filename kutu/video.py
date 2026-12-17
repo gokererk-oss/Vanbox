@@ -15,14 +15,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from kutu.ayarlar import Ayarlar, disk_bagli_mi, yukle
+from kutu.ayarlar import Ayarlar, Profil, disk_bagli_mi, profil, yukle
 
 VIDEO_UZANTILARI = {".mkv", ".mp4", ".m4v", ".avi", ".mov", ".wmv", ".ts",
                     ".webm", ".mpg", ".mpeg"}
 
 _UYGUN_PIKSELLER = {"yuv420p", "yuvj420p"}
-_EN_YUKSEK_DOGRUDAN = 1088
-_HEDEF_YUKSEKLIK = 1080
 
 
 class VideoHatasi(Exception):
@@ -38,6 +36,7 @@ class Inceleme:
     yukseklik: int
     sure: float
     altyazi_kodekleri: list[str]
+    bit_hizi: int | None = None
 
 
 def incele(dosya: Path) -> Inceleme:
@@ -71,6 +70,11 @@ def incele(dosya: Path) -> Inceleme:
         sure = float(veri.get("format", {}).get("duration", 0.0))
     except (TypeError, ValueError):
         sure = 0.0
+    ham_bit = video.get("bit_rate") or veri.get("format", {}).get("bit_rate")
+    try:
+        bit_hizi = int(ham_bit) if ham_bit is not None else None
+    except (TypeError, ValueError):
+        bit_hizi = None
     return Inceleme(
         akis_indeksi=int(video["index"]),
         kodek=video.get("codec_name", ""),
@@ -80,13 +84,17 @@ def incele(dosya: Path) -> Inceleme:
         sure=sure,
         altyazi_kodekleri=[a.get("codec_name", "") for a in akislar
                            if a.get("codec_type") == "subtitle"],
+        bit_hizi=bit_hizi,
     )
 
 
-def karar(i: Inceleme) -> Literal["dokunma", "donustur"]:
+def karar(i: Inceleme, p: Profil) -> Literal["dokunma", "donustur"]:
     # Kısa kenar ölçülür: dikey 1080x1920 telefon videoları da 1080p'dir.
+    # Bit hızı bilinmiyorsa (bazı mkv'ler) yalnız çözünürlük/codec'e bakılır.
     if (i.kodek == "h264" and i.piksel in _UYGUN_PIKSELLER
-            and min(i.genislik, i.yukseklik) <= _EN_YUKSEK_DOGRUDAN):
+            and min(i.genislik, i.yukseklik) <= p.kisa_kenar_siniri
+            and (p.bit_hizi_siniri is None or i.bit_hizi is None
+                 or i.bit_hizi <= p.bit_hizi_siniri)):
         return "dokunma"
     return "donustur"
 
@@ -99,16 +107,20 @@ def gecici_adi(kaynak: Path) -> Path:
     return kaynak.parent / f".{kaynak.stem}.kutu-tmp.mkv"
 
 
-def ffmpeg_komutu(kaynak: Path, hedef: Path, i: Inceleme) -> list[str]:
+def ffmpeg_komutu(kaynak: Path, hedef: Path, i: Inceleme, p: Profil,
+                  yedek: bool = False) -> list[str]:
+    kodlayici = p.yedek_kodlayici if yedek else p.kodlayici
+    if kodlayici is None:
+        raise ValueError("Profilde yedek kodlayıcı yok")
     komut = ["ffmpeg", "-nostdin", "-y", "-i", str(kaynak),
              "-map", f"0:{i.akis_indeksi}", "-map", "0:a?", "-map", "0:s?",
              "-map", "0:t?", "-map_metadata", "0",
-             "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
-             "-pix_fmt", "yuv420p", "-profile:v", "high"]
-    if min(i.genislik, i.yukseklik) > _HEDEF_YUKSEKLIK:
-        # kısa kenar 1080 olur (dikey videoda genişlik)
-        olcek = (f"scale={_HEDEF_YUKSEKLIK}:-2" if i.genislik < i.yukseklik
-                 else f"scale=-2:{_HEDEF_YUKSEKLIK}")
+             *kodlayici, "-pix_fmt", "yuv420p"]
+    hedef_kenar = p.hedef_kisa_kenar
+    if min(i.genislik, i.yukseklik) > hedef_kenar:
+        # kısa kenar hedefe iner (dikey videoda genişlik)
+        olcek = (f"scale={hedef_kenar}:-2" if i.genislik < i.yukseklik
+                 else f"scale=-2:{hedef_kenar}")
         komut += ["-vf", olcek]
     altyazi = "srt" if "mov_text" in i.altyazi_kodekleri else "copy"
     komut += ["-c:a", "copy", "-c:s", altyazi, "-c:t", "copy", str(hedef)]
@@ -228,16 +240,33 @@ def _eski_gecicileri_sil(a: Ayarlar) -> None:
 
 
 def _donustur(kaynak: Path, hedef: Path, gecici: Path, i: Inceleme,
-              voltaj: Callable[[], bool], yoklama_araligi: float,
-              degismedi: Callable[[], bool] = lambda: True
-              ) -> tuple[str, str]:
+              p: Profil, voltaj: Callable[[], bool], yoklama_araligi: float,
+              degismedi: Callable[[], bool] = lambda: True,
+              rel: str | None = None) -> tuple[str, str]:
     """("tamam"|"hata"|"voltaj"|"degisti", mesaj).
 
     Geçici dosyayı başarısızlıkta siler; kaynak dönüşüm sırasında
     değiştiyse kaynağa dokunmaz.
     """
     _sil(gecici)
-    komut = ffmpeg_komutu(kaynak, gecici, i)
+    sonuc, mesaj = _ffmpeg_calistir(
+        ffmpeg_komutu(kaynak, gecici, i, p), gecici, voltaj, yoklama_araligi)
+    if sonuc == "hata" and p.yedek_kodlayici:
+        _gunluk(f"UYARI: {rel or kaynak.name}: donanım kodlayıcı başarısız, "
+                "yazılım kodlayıcıyla deneniyor")
+        _sil(gecici)
+        sonuc, mesaj = _ffmpeg_calistir(
+            ffmpeg_komutu(kaynak, gecici, i, p, yedek=True), gecici, voltaj,
+            yoklama_araligi)
+    if sonuc != "tamam":
+        return sonuc, mesaj
+    return _yerlestir(kaynak, hedef, gecici, degismedi)
+
+
+def _ffmpeg_calistir(komut: list[str], gecici: Path,
+                     voltaj: Callable[[], bool], yoklama_araligi: float
+                     ) -> tuple[str, str]:
+    """("tamam"|"hata"|"voltaj", mesaj); başarısızlıkta geçiciyi siler."""
     with tempfile.TemporaryFile() as hata_dosyasi:
         try:
             surec = subprocess.Popen(komut, stdin=subprocess.DEVNULL,
@@ -262,6 +291,11 @@ def _donustur(kaynak: Path, hedef: Path, gecici: Path, i: Inceleme,
         if kod != 0:
             _sil(gecici)
             return "hata", _son_satir(hata_dosyasi)
+    return "tamam", ""
+
+
+def _yerlestir(kaynak: Path, hedef: Path, gecici: Path,
+               degismedi: Callable[[], bool]) -> tuple[str, str]:
     if not degismedi():
         _sil(gecici)
         return "degisti", "kaynak dönüşüm sırasında değişti"
@@ -300,6 +334,8 @@ def tara(a: Ayarlar,
 
 
 def _tara_kilitli(a, simdi, voltaj, yenile, yoklama_araligi) -> dict:
+    p = profil(a)
+    uzun_suren = False
     calisma_json = a.calisma / "video.json"
     kayit = _durum_oku(a.video_durum)
     degisti = False
@@ -312,6 +348,7 @@ def _tara_kilitli(a, simdi, voltaj, yenile, yoklama_araligi) -> dict:
                             if k.get("durum") == "bekliyor"),
             "isleniyor": isleniyor,
             "duraklatildi_voltaj": duraklatildi,
+            "uzun_suren": uzun_suren,
             "hatalar": [f"{yol}: {k.get('mesaj', '')}"
                         for yol, k in sorted(kayit.items())
                         if k.get("durum") == "hata"],
@@ -386,7 +423,7 @@ def _tara_kilitli(a, simdi, voltaj, yenile, yoklama_araligi) -> dict:
             hata_yaz(rel, str(hata))
             kaydet()
             continue
-        if karar(i) == "dokunma":
+        if karar(i, p) == "dokunma":
             k.update(durum="dokunma", mesaj="")
             _gunluk(f"TAMAM: {rel} (dokunulmadı)")
             degisti = True
@@ -412,10 +449,13 @@ def _tara_kilitli(a, simdi, voltaj, yenile, yoklama_araligi) -> dict:
             duraklatildi = True
             break
         isleniyor = rel
+        uzun_suren = i.kodek != "h264"
         kaydet()
-        sonuc, mesaj = _donustur(yol, hedef, gecici_adi(yol), i, voltaj,
-                                 yoklama_araligi, lambda: _ayni_mi(yol, k))
+        sonuc, mesaj = _donustur(yol, hedef, gecici_adi(yol), i, p, voltaj,
+                                 yoklama_araligi, lambda: _ayni_mi(yol, k),
+                                 rel=rel)
         isleniyor = None
+        uzun_suren = False
         if sonuc == "voltaj":
             duraklatildi = True
             kaydet()

@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from kutu.ayarlar import Ayarlar, disk_bagli_mi, yukle
+from kutu.ayarlar import Ayarlar, disk_bagli_mi, profil, yukle
 
 
 def test_varsayilanlar(tmp_path, monkeypatch):
@@ -47,3 +47,36 @@ def test_disk_kontrolu(tmp_path, monkeypatch):
     assert disk_bagli_mi(a)
     monkeypatch.delenv("KUTU_DISK_KONTROL")
     assert not disk_bagli_mi(a)
+
+
+def test_profil_pi3_varsayilan():
+    p = profil(Ayarlar())
+    assert Ayarlar().cihaz == "pi3"
+    assert p.kisa_kenar_siniri == 736
+    assert "h264_v4l2m2m" in p.kodlayici
+    assert p.yedek_kodlayici is not None
+
+
+def test_profil_pi5(tmp_path):
+    f = tmp_path / "a.conf"
+    f.write_text("CIHAZ=pi5\n", encoding="utf-8")
+    p = profil(yukle(f))
+    assert p.kisa_kenar_siniri == 1088
+    assert "libx264" in p.kodlayici
+    assert p.yedek_kodlayici is None
+
+
+@pytest.mark.parametrize("deger", ["pi4", '""'])
+def test_bilinmeyen_cihaz(tmp_path, deger):
+    f = tmp_path / "a.conf"
+    f.write_text(f"CIHAZ={deger}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="CIHAZ"):
+        yukle(f)
+
+
+def test_kodlayici_ortam_degiskeni(monkeypatch):
+    monkeypatch.setenv("KUTU_KODLAYICI", "libx264")
+    assert profil(Ayarlar()).kodlayici == ["-c:v", "libx264"]
+    monkeypatch.setenv("KUTU_KODLAYICI", "-c:v,libx264,-preset,ultrafast")
+    assert profil(Ayarlar()).kodlayici == ["-c:v", "libx264", "-preset",
+                                           "ultrafast"]
