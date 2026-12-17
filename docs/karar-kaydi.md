@@ -50,3 +50,11 @@ Bu dosya, uygulama sırasında kullanıcı adına verilen kararları ve ertelene
 - Sapma: build-metadata.protomaps.dev Python'un varsayılan User-Agent'ını reddediyor → `VanBox-harita/1.0` gönderiliyor.
 - Sapma: MapLibre 6 yalnız ES modülü → `.mjs` dosyaları ve nginx'te `.mjs` için `text/javascript`.
 - Ertelenen: /opt kopyası eskiyse harita-indir.sh İngilizce ModuleNotFound verir (icerik-indir.sh ile aynı); pmtiles.js sourceMappingURL yalnız geliştirici araçlarında 404; icerik.py "Disk bağlı değil" satırı stderr'e gidiyor (diğerleri stdout).
+
+## Pi 3B sürümü (`pi3` dalı, 2026-12-17)
+- Karar P1: Pi 5 varsayan mevcut testler pi5 profiliyle çalışmaya devam eder (iddialar değiştirilmedi).
+- Karar R1: USB uyarı metni profile taşındı; Pi 3B'de "SSD yavaş bağlantıda. Başka bir USB portu ya da kablo deneyin." (Pi 3B'de mavi USB 3 port yok).
+- Karar R2: donanım kodlayıcı için takılma bekçisi (çıktı 600 sn büyümezse durdurulur → yazılım kodlayıcıyla bir kez yeniden denenir), `-g 60`, iki kodlayıcı da başarısızsa iki hata birlikte saklanır; `uzun_suren` işareti Pi 5'te de görünür.
+- Karar R4: belgelerin son düzeltme turu, dalın son incelemesi içinde yeniden incelendi.
+- Karar R5 (son inceleme): `h264_v4l2m2m` için `-profile:v high` yerine `-profile:v 100` (aksi hâlde donanım kodlayıcı hiç çalışmıyordu); 64 bit sistem kontrolü; Pi 3'te Jellyfin ilk açılış beklemesi 600 sn; video işi bellek sıkışınca önce kapanır (`OOMScoreAdjust=500`), Pi 3'te çözme `-threads 2`; zram Jellyfin kurulmadan önce; yer rehberi ~140 GB arşiv / ~330 GB video; "2–4 kişi rahat, iyi koşulda 6".
+- Ertelenen: ffprobe akış bit hızı "N/A" dizesi biçim yedeğini engeller (ffprobe genelde alanı vermez); takılma bekçisi yalnız dosya büyümesine bakar; sesi çok yüksek bit hızlı dosyalar yeniden kodlanıp yine sınırı aşabilir; systemd-zram-generator kurulamazsa kurulum durur; CM5 pi3 sayılır; zram hata testindeki gevşek iddia; ayarlar.py'de uzun satır.
