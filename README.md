@@ -36,10 +36,10 @@ klasörlerinin iç adları (`aile-kutusu`, `/opt/aile-kutusu`, `/srv/kutu`) değ
 ### SSD'de yer nasıl kullanılır?
 
 - Bilgi ve video arşivleri (`config/icerik.conf` varsayılan listesi, İngilizce Vikipedi resimsiz
-  `wikipedia_en_all_nopic`) yaklaşık **120 GB** tutar; Türkiye haritası yaklaşık **1,6 GB**.
-- 512 GB SSD'de film, dizi ve rehber videoları için yaklaşık **380 GB** kalır.
+  `wikipedia_en_all_nopic`) yaklaşık **140 GB** tutar; Türkiye haritası yaklaşık **1,6 GB**.
+- 512 GB SSD'de film, dizi ve rehber videoları için yaklaşık **330 GB** kalır.
 - Pi 3B 1080p'yi rahat dönüştüremez; **720p** videolar önerilir. 720p bir film genelde
-  **1–2 GB** tutar; yani 380 GB'a yüzlerce film sığar. Dosyaları **H.264 (x264) 720p** olarak
+  **1–2 GB** tutar; yani 330 GB'a yüzlerce film sığar. Dosyaları **H.264 (x264) 720p** olarak
   hazırlayın: kutu bunları dönüştürmeden oynatır.
 - HEVC/x265 gibi yeni biçimler (VP9, AV1 dahil; H.264 olmayan her kaynak) Pi 3B'de çok uzun sürer: çözme işlemi yazılımla yapılır, iki
   saatlik bir film saatlerce işlenebilir. Elinizde varsa önce bilgisayarınızda H.264 720p'ye
@@ -155,7 +155,10 @@ dosyalar) arka planda otomatik olarak H.264 720p'ye dönüştürülür (Pi 3B'ni
 ile); bu sırada ana sayfada kuyruk görünür. HEVC/x265 gibi yeni biçimler (VP9, AV1 dahil) çok yavaştır (yukarıya bakın).
 
 Wi-Fi yalnız **2.4 GHz** yayınlanır (Pi 3B 5 GHz bilmez; kurulum bandı kendisi `bg`, kanal 6 yapar).
-Bu yüzden aynı anda yaklaşık **4–6 kişi** 720p izleyebilir; daha fazlasında takılma olur.
+Bu yüzden aynı anda **2–4 kişi rahat, iyi koşulda 6 kişi** 720p izleyebilir; daha fazlasında takılma olur.
+İpucu: Bluetooth kullanmıyorsanız kapatmak 2.4 GHz Wi-Fi'ye yardımcı olabilir (Pi 3B'de ikisi aynı
+yongayı paylaşır): `/boot/firmware/config.txt` dosyasının sonuna `dtoverlay=disable-bt` satırını
+ekleyip Pi'yi yeniden başlatın.
 
 ## Güncelleme
 

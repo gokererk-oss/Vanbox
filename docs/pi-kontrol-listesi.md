@@ -48,10 +48,13 @@ Komutlar Pi'ye SSH ile (Ethernet üzerinden) bağlıyken yazılır.
   - İyi sonuç: `swapon --show` çıktısında bir `zram0` satırı var (Raspberry Pi OS'in kendi
     `rpi-swap` düzeninden gelmiş olabilir; fark etmez). `free -h` toplam bellek ~900 MB gösteriyor
     ve Jellyfin çalışırken `available` değeri sıfıra inmiyor.
-- [ ] **Hız ayarı ve kodlayıcı**
-  - Nasıl: `ffmpeg -hide_banner -encoders | grep h264_v4l2m2m`
-  - İyi sonuç: `h264_v4l2m2m` satırı çıkıyor (Pi 3B donanım H.264 kodlayıcısı). Çıkmıyorsa
-    kutu yazılım kodlayıcıya (`libx264 -preset ultrafast`) düşer; çalışır ama çok yavaştır.
+- [ ] **Donanım video kodlayıcısı çalışıyor**
+  - Nasıl: Kutunun kullandığı ayarlarla 3 saniyelik deneme videosu kodlayın:
+    `ffmpeg -hide_banner -f lavfi -i testsrc=d=3:s=1280x720 -c:v h264_v4l2m2m -b:v 2500k -g 60 -profile:v 100 -pix_fmt yuv420p -f null -`
+  - İyi sonuç: Komut birkaç saniyede biter; çıktının sonunda `Conversion failed` yazmaz
+    (Pi 3B'nin donanım H.264 kodlayıcısı çalışıyor). `Conversion failed` ya da
+    `Error setting option` görürseniz kutu her dönüştürmede yazılım kodlayıcıya
+    (`libx264 -preset ultrafast`) düşer; çalışır ama çok yavaştır.
 
 ## 3. Ana sayfa
 
@@ -118,11 +121,12 @@ Komutlar Pi'ye SSH ile (Ethernet üzerinden) bağlıyken yazılır.
     başlattıktan sonra); açılırken Pi'de `free -h` çalıştırın.
   - İyi sonuç: Giriş ekranı birkaç on saniye içinde geliyor (1 GB bellekte ilk yükleme yavaştır,
     ikinci açılış çok daha hızlıdır); bellek tükenmiyor, `dmesg | grep -i 'out of memory'` boş.
-- [ ] **4–6 cihazda aynı anda 720p**
-  - Nasıl: Dört ila altı cihazda (2.4 GHz Wi-Fi) farklı 720p H.264 filmleri aynı anda
-    10 dakika oynatın; bu sırada Pi'de `top` çalıştırın.
-  - İyi sonuç: Takılma/bekleme yok; işlemci kullanımı düşük (canlı dönüştürme yok);
-    hepsinde "Oynatma bilgisi" *Direct Play*.
+- [ ] **2–4 cihazda aynı anda 720p (iyi koşulda 6)**
+  - Nasıl: İki ila dört cihazda (2.4 GHz Wi-Fi) farklı 720p H.264 filmleri aynı anda
+    10 dakika oynatın; bu sırada Pi'de `top` çalıştırın. Sonra altı cihazla deneyin.
+  - İyi sonuç: 2–4 cihazda takılma/bekleme yok; işlemci kullanımı düşük (canlı dönüştürme yok);
+    hepsinde "Oynatma bilgisi" *Direct Play*. 6 cihazda ara sıra kısa bekleme olabilir
+    (2.4 GHz Wi-Fi sınırı).
 - [ ] **Gerçek dönüştürme testi (1080p H.264 → 720p)**
   - Nasıl: Bilgisayardan `\\10.42.0.1\Filmler` klasörüne (kullanıcı `kutu`) tek bir 1080p
     H.264 film kopyalayın. `journalctl -u kutu-video -f` ile izleyin; bitince
@@ -149,6 +153,13 @@ Komutlar Pi'ye SSH ile (Ethernet üzerinden) bağlıyken yazılır.
     adlı `.mkv` dosyası kalıyor ve
     `ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,pix_fmt -of csv=p=0 <dosya>`
     `h264,yuv420p` veriyor. Jellyfin'de bu film de *Direct Play* oynuyor.
+- [ ] **Dönüştürme sürerken film oynamaya devam ediyor (bellek)**
+  - Nasıl: Bir cihazda Jellyfin'den bir film oynatırken bilgisayardan `\\10.42.0.1\Filmler`
+    klasörüne kısa bir 4K HEVC klip kopyalayın; dönüştürme bitene kadar filmi izlemeye devam
+    edin. Sonra Pi'de `dmesg | grep -i oom` çalıştırın.
+  - İyi sonuç: Film kesilmeden oynamaya devam ediyor; `dmesg | grep -i oom` boş. Bellek yine
+    de dolarsa çekirdek önce dönüştürmeyi (ffmpeg) durdurur, Jellyfin'i değil; o zaman
+    dönüştürme yarıda kalabilir (günlükte `UYARI:` / `HATA:`) ama film oynamayı sürdürür.
 
 ## 6. Ağ klasörleri (Samba)
 

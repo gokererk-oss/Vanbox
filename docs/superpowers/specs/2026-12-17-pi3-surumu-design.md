@@ -7,10 +7,10 @@ Aynı VanBox'ı (Kiwix, Jellyfin, Rehberler, oyunlar, harita, VanBox arayüzü) 
 
 ## Hedefler
 1. Kurulum Pi 3B'yi tanır ve Pi 3 profiliyle kurar; yanlış "Pi 5 değil", "SSD yavaş port", "5 A adaptör" uyarıları çıkmaz.
-2. Wi-Fi 2.4 GHz (bg, kanal 6); 720p'de 4–6 eşzamanlı izleyici hedefi.
+2. Wi-Fi 2.4 GHz (bg, kanal 6); 720p'de 2–4 eşzamanlı izleyici rahat, iyi koşulda 6.
 3. Videolar: H.264 8-bit 4:2:0, kısa kenar ≤ 720 ve toplam bit hızı ≤ 4 Mbps ise dokunulmaz; aksi hâlde kısa kenar 720'ye ölçeklenip Pi 3'ün donanım H.264 kodlayıcısıyla (`h264_v4l2m2m`, ~2,5 Mbps) dönüştürülür. HEVC/VP9/AV1 kaynaklar yazılımla çözüldüğü için çok yavaştır; Kutu Durumu'nda "uzun sürebilir" notu gösterilir.
 4. Jellyfin korunur; 1 GB RAM için zram bellek sıkıştırması etkinleştirilir.
-5. İçerik ≈120 GB: İngilizce Vikipedi resimsiz (`wikipedia_en_all_nopic`); diğer arşivler ve harita aynı. Videolara ≈380 GB kalır.
+5. İçerik ≈140 GB: İngilizce Vikipedi resimsiz (`wikipedia_en_all_nopic`); diğer arşivler ve harita aynı. Videolara ≈330 GB kalır.
 6. Belgeler Pi 3B + 512 GB'a göre: alışveriş listesi, 2.4 GHz, 720p dosya önerisi, Pi 3 kontrol listesi maddeleri.
 
 ## Hedef olmayanlar

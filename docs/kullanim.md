@@ -152,7 +152,7 @@ Yalnız `.srt` altyazı kullanın.
   Asıl dosyaları bilgisayarınızda saklayın.
 - **Afişler için internet:** Film afişleri ve özetleri internetten gelir. Ara sıra kutuyu kabloyla (veya
   Wi-Fi'siyle) internete bağlayın. Bağlamazsanız filmler afişsiz görünür, sonra tamamlanır.
-- **Yer sınırlıdır.** Çok büyük dosyalar yer kaplar. Kutu küçük ve sade bir bilgisayardır; en iyisi filmleri 720p ve MP4/H.264 olarak indirmektir; böyle dosyalar 1–2 GB tutar. Aynı anda 4–6 kişi film izleyebilir; daha fazlası takılır.
+- **Yer sınırlıdır.** Çok büyük dosyalar yer kaplar. Kutu küçük ve sade bir bilgisayardır; en iyisi filmleri 720p ve MP4/H.264 olarak indirmektir; böyle dosyalar 1–2 GB tutar. Aynı anda 2–4 kişi rahatça film izleyebilir, iyi koşulda 6 kişi; daha fazlası takılır.
 - Bazı filmler kutuda geç hazırlanır. Yeni biçimli filmler (HEVC, x265, H.265, VP9, AV1 gibi) çok yavaş hazırlanır; saatler sürebilir. Bunun için filmi indirirken MP4/H.264 olanı seçin.
 
 ## 11. Kutuyu kapatma

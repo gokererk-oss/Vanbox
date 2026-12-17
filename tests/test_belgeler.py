@@ -128,7 +128,7 @@ def test_kontrol_listesi_pi3():
 
 def test_kullanim_pi3():
     assert "720p" in KULLANIM
-    assert "4–6 kişi" in KULLANIM
+    assert "2–4 kişi" in KULLANIM
     assert "(uzun sürebilir)" in KULLANIM
 
 
@@ -142,3 +142,44 @@ def test_tasarim_pi3_bolumu():
 def test_readme_uyari_tablosu_profil_metinleri():
     assert "Resmi 5 V / 2,5 A adaptörü kullanın." in README
     assert "Başka bir USB portu ya da kablo deneyin." in README
+
+
+SPEC = (DEPO / "docs" / "superpowers" / "specs"
+        / "2026-12-17-pi3-surumu-design.md").read_text(encoding="utf-8")
+PI3_BELGELER = (("README.md", README), ("kullanim.md", KULLANIM),
+                ("pi-kontrol-listesi.md", KONTROL),
+                ("tasarım §11", TASARIM[TASARIM.index("## 11. Pi 3B sürümü"):]),
+                ("pi3 tasarımı", SPEC))
+
+
+def test_pi3_izleyici_sayisi_tutarli():
+    for ad, metin in PI3_BELGELER:
+        assert "4–6" not in metin and "4-6" not in metin, ad
+    for ad, metin in (("README.md", README), ("kullanim.md", KULLANIM),
+                      ("pi-kontrol-listesi.md", KONTROL), ("pi3 tasarımı", SPEC)):
+        assert "2–4" in metin and "6" in metin, ad
+    assert "2–4 kişi rahat" in README and "iyi koşulda 6" in README
+    assert "dtoverlay=disable-bt" in README
+
+
+def test_pi3_yer_rehberi_tutarli():
+    for ad, metin in PI3_BELGELER:
+        assert "120 GB" not in metin and "380 GB" not in metin, ad
+    for ad, metin in (("README.md", README), ("tasarım §11", PI3_BELGELER[3][1]),
+                      ("pi3 tasarımı", SPEC)):
+        assert "140 GB" in metin and "330 GB" in metin, ad
+
+
+def test_kontrol_listesi_donanim_kodlayici_gercek_deneme():
+    assert "Donanım video kodlayıcısı çalışıyor" in KONTROL
+    assert "-encoders" not in KONTROL
+    bolum = KONTROL[KONTROL.index("Donanım video kodlayıcısı çalışıyor"):][:900]
+    assert ("ffmpeg -hide_banner -f lavfi -i testsrc=d=3:s=1280x720 -c:v h264_v4l2m2m "
+            "-b:v 2500k -g 60 -profile:v 100 -pix_fmt yuv420p -f null -") in bolum
+    assert "Conversion failed" in bolum
+
+
+def test_kontrol_listesi_bellek_dolmasi():
+    assert "dmesg | grep -i oom" in KONTROL
+    bolum = KONTROL[KONTROL.index("dmesg | grep -i oom") - 900:][:1200]
+    assert "4K" in bolum and "HEVC" in bolum

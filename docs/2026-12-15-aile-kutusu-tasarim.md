@@ -244,7 +244,7 @@ aşıyor; Jellyfin diziler için sezon/bölüm düzenini ve afişleri hazır get
 ## 11. Pi 3B sürümü (kullanıcı kararı, 2026-12-17)
 
 - `pi3` dalı VanBox'ı Raspberry Pi 3B (1 GB, yalnız 2.4 GHz, USB 2, 5 V / 2,5 A) ve **512 GB** SSD ile çalıştırır; Pi 5 sürümü `main` dalında aynen kalır.
-- Cihaz profili (`CIHAZ=pi3|pi5`): `kur.sh` modeli algılar. Pi 3B'de Wi-Fi 2.4 GHz kanal 6 (soru sorulmaz), 720p'de 4–6 eşzamanlı izleyici; bellek için zram.
+- Cihaz profili (`CIHAZ=pi3|pi5`): `kur.sh` modeli algılar. Pi 3B'de Wi-Fi 2.4 GHz kanal 6 (soru sorulmaz), 720p'de 2–4 eşzamanlı izleyici rahat (iyi koşulda 6); bellek için zram.
 - Video: H.264 8-bit, kısa kenar ≤ 720, bit hızı ≤ 4 Mbps ise dokunulmaz; aksi hâlde 720p'ye `h264_v4l2m2m` donanım kodlayıcısıyla (hata olursa `libx264 -preset ultrafast`) dönüştürülür. HEVC/VP9/AV1 çok yavaştır; Kutu Durumu'nda "(uzun sürebilir)".
-- İçerik ~120 GB (`wikipedia_en_all_nopic`) + 1,6 GB harita; videolara ~380 GB.
+- İçerik ~140 GB (`wikipedia_en_all_nopic`) + 1,6 GB harita; videolara ~330 GB.
 - Ayrıntı: [`docs/superpowers/specs/2026-12-17-pi3-surumu-design.md`](superpowers/specs/2026-12-17-pi3-surumu-design.md).
