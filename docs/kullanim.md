@@ -123,9 +123,10 @@ Her seferinde şunlar sorulur:
 6. Kopyalama bitene kadar bekleyin.
 
 Kopyalama bitince birkaç dakika bekleyin; film **Filmler ve Diziler** bölümünde kendiliğinden görünür. Bazı videolar
-önce kutuda otomatik hazırlanır. Bu uzun sürebilir (iki saatlik film yaklaşık iki saat). Kutu bunu
+önce kutuda otomatik hazırlanır. Bu uzun sürebilir (iki saatlik film yaklaşık iki saat ya da daha uzun). Kutu bunu
 kendi yapar, siz bir şey yapmayın. Yeni film listede hemen görünse de hazırlanması bitene kadar
 oynamayabilir. Ana sayfadaki **Kutu Durumu** bölümünde "video hazırlanıyor" yazıyorsa biraz daha bekleyin.
+Yanında "(uzun sürebilir)" yazıyorsa bu film kutuyu çok yorar; bir iki saat değil, daha uzun beklemeniz gerekebilir. Bu normaldir, kutuyu kapatmayın.
 
 ## 9. Dosya adları nasıl olmalı?
 
@@ -151,7 +152,8 @@ Yalnız `.srt` altyazı kullanın.
   Asıl dosyaları bilgisayarınızda saklayın.
 - **Afişler için internet:** Film afişleri ve özetleri internetten gelir. Ara sıra kutuyu kabloyla (veya
   Wi-Fi'siyle) internete bağlayın. Bağlamazsanız filmler afişsiz görünür, sonra tamamlanır.
-- **Yer sınırlıdır.** Çok büyük dosyalar yer kaplar. 2–4 GB'lık dosyalar idealdir.
+- **Yer sınırlıdır.** Çok büyük dosyalar yer kaplar. Kutu küçük ve sade bir bilgisayardır; en iyisi 720p (HD) çözünürlükte, 1–2 GB'lık dosyalardır. Aynı anda 4–6 kişi film izleyebilir; daha fazlası takılır.
+- Bazı filmler çok geç hazırlanır. Yeni (HEVC / x265 / H.265 denen) biçimli filmler kutuda çok yavaş hazırlanır; saatler sürebilir. Mümkünse eski ve yaygın biçim olan H.264 dosyaları tercih edin.
 
 ## 11. Kutuyu kapatma
 

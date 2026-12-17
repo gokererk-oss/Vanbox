@@ -1,6 +1,6 @@
 # Gerçek Pi üzerinde kontrol listesi
 
-Betikler ve sayfalar Pi dışında test edildi; aşağıdakiler ancak gerçek Raspberry Pi 5
+Betikler ve sayfalar Pi dışında test edildi; aşağıdakiler ancak gerçek Raspberry Pi 3B
 üzerinde doğrulanabilir. `sudo ./kur.sh` bittikten sonra sırayla deneyin. Her maddede
 **Nasıl:** ne yapacağınızı, **İyi sonuç:** neyi görmeniz gerektiğini anlatır.
 Komutlar Pi'ye SSH ile (Ethernet üzerinden) bağlıyken yazılır.
@@ -19,8 +19,10 @@ Komutlar Pi'ye SSH ile (Ethernet üzerinden) bağlıyken yazılır.
     (Henüz arşiv indirilmediyse Kiwix ✗ olabilir; 4. maddeden sonra ✓ olmalı.)
 - [ ] **SSD hızlı porta takılı, güç yeterli**
   - Nasıl: `sudo ./durum.sh` uyarılarına bakın; ayrıca `vcgencmd get_throttled`
-  - İyi sonuç: "SSD yavaş porta takılı", "Adaptör 5 A bildirmiyor", "Güç yetersiz"
-    uyarıları yok; `throttled=0x0`.
+  - İyi sonuç: "SSD yavaş bağlantıda" ve "Güç yetersiz (düşük voltaj)" uyarıları yok;
+    `throttled=0x0`. Pi 3B'de SSD USB 2'dedir; bu normaldir ve uyarı çıkarmaz
+    (uyarı yalnız 480 Mbps'in altında çıkar). "Adaptör 5 A" uyarısı Pi 3B'de hiç yoktur.
+    Video dönüştürürken (yük altında) tekrar bakın: `vcgencmd get_throttled` yine `0x0` olmalı.
 - [ ] **Günlükler SD karta yazılmıyor**
   - Nasıl: `systemd-analyze cat-config systemd/journald.conf | grep Storage` ve
     `ls -d /run/log/journal`
@@ -33,13 +35,23 @@ Komutlar Pi'ye SSH ile (Ethernet üzerinden) bağlıyken yazılır.
 - [ ] **Ağ görünüyor**
   - Nasıl: Telefonun Wi-Fi listesini açın.
   - İyi sonuç: Kurulumda verdiğiniz ağ adı (varsayılan `VanBox`) listede.
-    Görünmüyorsa telefon 5 GHz desteklemiyor olabilir: `/etc/aile-kutusu/ayarlar.conf`
-    içinde `WIFI_BANT='bg'` yapıp `sudo ./kur.sh`'yi yeniden çalıştırın.
+    Pi 3B yalnız 2.4 GHz yayınlar: `nmcli -f 802-11-wireless.band,802-11-wireless.channel connection show AileKutusu`
+    çıktısı `bg` ve `6` olmalı (telefonun Wi-Fi ayrıntılarında 2.4 GHz, kanal 6).
 - [ ] **Telefon bağlanıyor**
   - Nasıl: Ağa kurulum şifresiyle bağlanın; telefonun Wi-Fi ayrıntılarında IP adresine bakın.
   - İyi sonuç: Bağlantı kuruluyor, telefon `10.42.0.x` adresi alıyor.
     Pi'de `nmcli -f GENERAL.STATE connection show AileKutusu` → `activated`
     (`AileKutusu` bağlantının iç adıdır; Wi-Fi adı ne olursa olsun aynıdır).
+
+- [ ] **Bellek sıkıştırma (zram) ve bellek durumu**
+  - Nasıl: `swapon --show` ve `free -h`
+  - İyi sonuç: `swapon --show` çıktısında bir `zram0` satırı var (Raspberry Pi OS'in kendi
+    `rpi-swap` düzeninden gelmiş olabilir; fark etmez). `free -h` toplam bellek ~900 MB gösteriyor
+    ve Jellyfin çalışırken `available` değeri sıfıra inmiyor.
+- [ ] **Hız ayarı ve kodlayıcı**
+  - Nasıl: `ffmpeg -hide_banner -encoders | grep h264_v4l2m2m`
+  - İyi sonuç: `h264_v4l2m2m` satırı çıkıyor (Pi 3B donanım H.264 kodlayıcısı). Çıkmıyorsa
+    kutu yazılım kodlayıcıya (`libx264 -preset ultrafast`) düşer; çalışır ama çok yavaştır.
 
 ## 3. Ana sayfa
 
@@ -101,12 +113,30 @@ Komutlar Pi'ye SSH ile (Ethernet üzerinden) bağlıyken yazılır.
     "Oynatma bilgisi" (*Playback Info*).
   - İyi sonuç: Oynatma yöntemi **Doğrudan oynatma** (*Direct Play*). "Kod dönüştürme"
     (*Transcoding*) yazmamalı. Pi'de `pgrep -a ffmpeg` Jellyfin'e ait bir ffmpeg göstermiyor.
-- [ ] **3 cihazda aynı anda 1080p**
-  - Nasıl: Üç cihazda (ör. 2 telefon, 1 tablet) farklı 1080p filmleri aynı anda
+- [ ] **Jellyfin ilk açılış süresi**
+  - Nasıl: Telefonda `http://kutu.lan/jellyfin` adresini ilk kez açın (kutuyu yeni
+    başlattıktan sonra); açılırken Pi'de `free -h` çalıştırın.
+  - İyi sonuç: Giriş ekranı birkaç on saniye içinde geliyor (1 GB bellekte ilk yükleme yavaştır,
+    ikinci açılış çok daha hızlıdır); bellek tükenmiyor, `dmesg | grep -i 'out of memory'` boş.
+- [ ] **4–6 cihazda aynı anda 720p**
+  - Nasıl: Dört ila altı cihazda (2.4 GHz Wi-Fi) farklı 720p H.264 filmleri aynı anda
     10 dakika oynatın; bu sırada Pi'de `top` çalıştırın.
   - İyi sonuç: Takılma/bekleme yok; işlemci kullanımı düşük (canlı dönüştürme yok);
-    üçünde de "Oynatma bilgisi" *Direct Play*.
-- [ ] **HEVC (H.265) örneği dönüştürülüyor**
+    hepsinde "Oynatma bilgisi" *Direct Play*.
+- [ ] **Gerçek dönüştürme testi (1080p H.264 → 720p)**
+  - Nasıl: Bilgisayardan `\\10.42.0.1\Filmler` klasörüne (kullanıcı `kutu`) tek bir 1080p
+    H.264 film kopyalayın. `journalctl -u kutu-video -f` ile izleyin; bitince
+    `ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,profile,pix_fmt,height -of csv=p=0 <dosya>`
+  - İyi sonuç: Günlükte `TAMAM: filmler/<dosya> (dönüştürüldü)` var (`HATA:` yok); ffprobe
+    `h264,High,yuv420p,720` (yatay videoda yükseklik 720) veriyor; çıktı `.mkv`; Jellyfin'de
+    film *Direct Play* oynuyor. `pgrep -a ffmpeg` sırasında komutta `h264_v4l2m2m` görünmeli
+    (görünmüyorsa günlükte yazılım kodlayıcıya düşüldüğü yazar). İşlem süresini not edin.
+- [ ] **Takılan dönüştürme izleniyor**
+  - Nasıl: Bilgi olarak: ffmpeg çıktısı 10 dakika (600 sn) büyümezse video hazırlayıcı işi
+    takılmış sayıp `HATA` olarak işaretler (`kutu/video.py`); kutu kilitlenmez.
+  - İyi sonuç: Uzun HEVC dönüştürmeleri (çıktı sürekli büyüdüğü sürece) kesilmiyor; ana
+    sayfada "(uzun sürebilir)" yazıyor.
+- [ ] **HEVC (H.265) örneği dönüştürülüyor** (Pi 3B'de çok yavaştır; kısa bir klip deneyin)
   - Nasıl: Bilgisayardan `\\10.42.0.1\Filmler` klasörüne (kullanıcı `kutu`) bir HEVC
     film kopyalayın. Birkaç dakika sonra ana sayfadaki video kuyruğuna ve
     `journalctl -u kutu-video` çıktısındaki `TAMAM:` / `HATA:` satırlarına bakın.

@@ -2,7 +2,14 @@
 
 *Yolculukta bilgi ve eğlence hep yanında.*
 
-VanBox, bir Raspberry Pi 5'i karavanda ve kampta internetsiz çalışan bir "bilgi ve video kutusuna"
+> **Bu dal Raspberry Pi 3B içindir (`pi3`); Pi 5 sürümü `main` dalındadır.** Pi 5 kullanıyorsanız `main` dalını alın.
+> Bu dalı almak için:
+>
+> ```
+> git clone -b pi3 https://github.com/gokererk-oss/vanbox aile-kutusu
+> ```
+
+VanBox, bir Raspberry Pi 3B'yi karavanda ve kampta internetsiz çalışan bir "bilgi ve video kutusuna"
 çevirir. Kutu kendi Wi-Fi ağını yayınlar. Ağa bağlanan telefon, tablet ve bilgisayarlar:
 
 - Vikipedi ve benzeri bilgi arşivlerini (Kiwix) okur,
@@ -19,54 +26,47 @@ klasörlerinin iç adları (`aile-kutusu`, `/opt/aile-kutusu`, `/srv/kutu`) değ
 
 ## Alışveriş listesi
 
-- Raspberry Pi 5, 4 GB
-- **5 V / 5 A resmi 27 W adaptör** (daha zayıfı SSD'ye yetmez; Pi USB akımını kısar)
-- Resmi Raspberry Pi 5 kasası (fanlı)
-- **1 TB veya üzeri USB 3 SSD**, kendi güç kablosu olmayan (denenen: Hiksemi T100, 1 TB)
+- Raspberry Pi 3B (1 GB bellek)
+- **Resmi 5 V / 2,5 A adaptör** (zayıf adaptör düşük voltaj uyarısına ve takılmalara yol açar)
+- **512 GB USB SSD**, kendi güç kablosu olmayan, düşük tüketimli (Pi 3B'nin USB portları SSD'ye az akım verir; kablo tek başına yetmeyen SSD'lerde USB hub gerekebilir)
 - 32 GB microSD kart (işletim sistemi için)
-- Ethernet kablosu (kurulum sırasında modeme bağlanacak)
+- Ethernet kablosu (kurulum sırasında modeme bağlanacak; Pi 3B'nin Ethernet'i 100 Mbps'tir)
 - İsteğe bağlı: USB Wi-Fi çubuğu (kutu yayın yaparken ev Wi-Fi'sine bağlanıp internete çıkmak için)
 
 ### SSD'de yer nasıl kullanılır?
 
-- Bilgi ve video arşivleri (`config/icerik.conf` varsayılan listesi) yaklaşık **207 GB** tutar;
-  Türkiye haritası yaklaşık **1,6 GB**.
-- 1 TB SSD'de film, dizi ve rehber videoları için yaklaşık **720 GB** kalır.
-- 10 GB'ı aşan dev film dosyaları yerine **2–4 GB'lık 1080p H.264 (x264)** dosyaları tercih edin;
-  hem yer kazanırsınız hem de kutu bunları dönüştürmeden oynatır.
-- Yer yetmezse İngilizce Vikipedi'nin resimsiz sürümüne geçin (yaklaşık 65 GB kazanılır). Listeden
-  çıkarılan satırın dosyası kendiliğinden **silinmez**; bu yüzden sırayla:
-  1. Eski dosyayı silin (Kiwix yeniden başlayınca dosyayı bırakır, yer boşalır):
-
-     ```
-     sudo rm /srv/kutu/zim/wikipedia_en_all_maxi_*.zim && sudo systemctl restart kiwix
-     ```
-  2. Depo klasöründeki `config/icerik.conf` içinde `wikipedia_en_all_maxi` satırının başına `#` koyun,
-     `# wikipedia  wikipedia_en_all_nopic` satırındaki `#` işaretini kaldırın.
-  3. `tmux` içinde depo klasöründen indirin (saatler sürebilir):
-
-     ```
-     sudo ./icerik-indir.sh
-     ```
-
-     Betik, yanındaki (depodaki) `config/icerik.conf` listesini kendiliğinden kullanır; bu yüzden
-     düzenlediğiniz liste hemen geçerlidir. Depo klasörü yoksa kutunun kendi kopyası
-     (`/opt/aile-kutusu/config/icerik.conf`) kullanılır; o kopya bir sonraki `sudo ./kur.sh` ile güncellenir.
+- Bilgi ve video arşivleri (`config/icerik.conf` varsayılan listesi, İngilizce Vikipedi resimsiz
+  `wikipedia_en_all_nopic`) yaklaşık **120 GB** tutar; Türkiye haritası yaklaşık **1,6 GB**.
+- 512 GB SSD'de film, dizi ve rehber videoları için yaklaşık **380 GB** kalır.
+- Pi 3B 1080p'yi rahat dönüştüremez; **720p** videolar önerilir. 720p bir film genelde
+  **1–2 GB** tutar; yani 380 GB'a yüzlerce film sığar. Dosyaları **H.264 (x264) 720p** olarak
+  hazırlayın: kutu bunları dönüştürmeden oynatır.
+- **HEVC/x265** (ve VP9, AV1) dosyalar Pi 3B'de çok uzun sürer: çözme işlemi yazılımla yapılır, iki
+  saatlik bir film saatlerce işlenebilir. Elinizde varsa önce bilgisayarınızda H.264 720p'ye
+  çevirmek daha hızlıdır. Ana sayfada bu durumda "(uzun sürebilir)" yazar.
+- Yer yetmezse, varsayılan listedeki en büyük kalemler Crash Course (~25 GB) ve TED
+  (`ted_mul_*`) satırlarıdır; `config/icerik.conf` içinde bunların başına `#` koyun. Listeden
+  çıkarılan satırın dosyası kendiliğinden **silinmez**; indirilmiş `.zim` dosyasını
+  `/srv/kutu/zim/` altından silip `sudo systemctl restart kiwix` ile Kiwix'i yeniden başlatın.
+- Eski bir `main` (Pi 5) listesinden geliyorsanız `wikipedia_en_all_maxi` satırını
+  `wikipedia_en_all_nopic` ile değiştirin ve eski `wikipedia_en_all_maxi_*.zim` dosyasını silin
+  (`sudo rm /srv/kutu/zim/wikipedia_en_all_maxi_*.zim`); bu dalda `nopic` zaten varsayılandır.
 
 ## Kurulum
 
 Komutları Pi'ye **Ethernet kablosuyla** bağlıyken, SSH ile yazın. Wi-Fi üzerinden SSH
 kullanmayın: kurulum Wi-Fi'yi yeniden yapılandırır ve bağlantınız kopar.
 
-1. **SD kartı hazırlayın.** Raspberry Pi Imager ile Raspberry Pi OS Lite (64 bit) yazın.
+1. **SD kartı hazırlayın.** Raspberry Pi Imager ile Raspberry Pi OS Lite **64 bit** yazın
+   (Jellyfin yalnız 64 bit arm64 sürümde çalışır; 32 bit seçmeyin).
    Imager'da SSH'ı açın, kullanıcı adı ve şifre belirleyin.
-2. **Donanımı bağlayın.** SSD'yi **mavi (USB 3)** porta takın, Pi'yi Ethernet ile modeme bağlayın,
+2. **Donanımı bağlayın.** SSD'yi Pi'nin herhangi bir USB portuna takın (Pi 3B'de hepsi USB 2'dir), Pi'yi Ethernet ile modeme bağlayın,
    açın ve bilgisayarınızdan SSH ile bağlanın (`ssh <kullanici>@<pi-adresi>`).
 3. **Depoyu Pi'ye alın.**
 
    ```
    sudo apt-get update && sudo apt-get install -y git tmux
-   git clone https://github.com/gokererk-oss/vanbox aile-kutusu
+   git clone -b pi3 https://github.com/gokererk-oss/vanbox aile-kutusu
    cd aile-kutusu
    ```
 
@@ -89,8 +89,8 @@ kullanmayın: kurulum Wi-Fi'yi yeniden yapılandırır ve bağlantınız kopar.
    ```
 
    Bağlantı koparsa yeniden SSH ile bağlanıp `tmux attach` yazın. Kurulum şunları sorar:
-   Wi-Fi adı (varsayılan `VanBox`), Wi-Fi bandı (5 GHz için `a`, eski cihazlar için `bg`),
-   Wi-Fi şifresi (en az 8 karakter, Türkçe harf kullanmayın), Ağ klasörleri (Samba) şifresi
+   Wi-Fi adı (varsayılan `VanBox`), Wi-Fi
+   şifresi (en az 8 karakter, Türkçe harf kullanmayın), Ağ klasörleri (Samba) şifresi
    (kullanıcı adı `kutu`), Jellyfin yönetici adı ve şifresi, aile üyelerinin adları
    (ör. `Ayşe, Ali`; `Misafir` profili kendiliğinden eklenir). USB Wi-Fi takılıysa ev Wi-Fi'si de sorulur.
    İlk kurulumda Samba şifresi ve Jellyfin yönetici adı zorunludur. Yeniden kurulumda boş
@@ -122,6 +122,7 @@ kullanmayın: kurulum Wi-Fi'yi yeniden yapılandırır ve bağlantınız kopar.
    `\\<pi-adı>.local` (Windows) / `smb://<pi-adı>.local` (Mac) yazın; `<pi-adı>` Imager'da verdiğiniz
    addır (`hostname` komutu gösterir). Olmazsa Pi'nin ev ağı adresini `hostname -I` ile öğrenin
    (`10.42.0.1` dışındaki adres, ör. `192.168.1.40`) ve `\\192.168.1.40` / `smb://192.168.1.40` yazın.
+   Pi 3B'nin Ethernet'i 100 Mbps olduğundan büyük yüklemeler zaman alır (yaklaşık 10 MB/sn).
    İnternet de bağlıysa Jellyfin afişleri indirir.
 8. **Durumu kontrol edin.**
 
@@ -149,8 +150,12 @@ Her adım tekrar çalıştırılabilir. Gerçek Pi üzerinde neyi nasıl doğrul
 | `Diziler` | `/srv/kutu/diziler` | Diziler | `Dizi Adı/Season 01/Dizi Adı S01E01.mkv` |
 | `Rehberler` | `/srv/kutu/rehberler` | Rehberler | Serbest (ilk yardım, düğüm, tamir gibi eğitim videoları) |
 
-Tarayıcıda doğrudan oynamayan videolar (HEVC, 10 bit vb.) arka planda otomatik olarak H.264'e
-dönüştürülür; bu sırada ana sayfada kuyruk görünür.
+Tarayıcıda doğrudan oynamayan videolar (HEVC, 10 bit, 720p'den büyük ya da çok yüksek bit hızlı
+dosyalar) arka planda otomatik olarak H.264 720p'ye dönüştürülür (Pi 3B'nin donanım kodlayıcısı
+ile); bu sırada ana sayfada kuyruk görünür. HEVC kaynaklar çok yavaştır (yukarıya bakın).
+
+Wi-Fi yalnız **2.4 GHz** yayınlanır (Pi 3B 5 GHz bilmez; kurulum bandı kendisi `bg`, kanal 6 yapar).
+Bu yüzden aynı anda yaklaşık **4–6 kişi** 720p izleyebilir; daha fazlasında takılma olur.
 
 ## Güncelleme
 
@@ -170,24 +175,17 @@ Yeniden kurulumda boş bıraktığınız şifreler değişmez. Wi-Fi adı ve ban
 | Uyarı | Anlamı ve çözüm |
 |---|---|
 | Disk bulunamadı. SSD takılı mı? Takılıysa kutuyu yeniden başlatın. | SSD görünmüyor. Kabloyu ve mavi portu kontrol edin, `sudo poweroff` ile kapatıp yeniden açın. Disk yokken SD karta hiçbir şey yazılmaz. |
-| Disk dolmak üzere (%N dolu). | Diskin %90'ı dolu. Gereksiz videoları silin ya da `wikipedia_en_all_nopic`'e geçin ("SSD'de yer nasıl kullanılır?" bölümüne bakın: önce eski `maxi` dosyasını silin, yalnız satırı değiştirmek yer açmaz). |
-| Güç yetersiz (düşük voltaj). Resmi 27 W adaptörü kullanın. | Pi yeterli elektrik alamadı. Resmi 27 W adaptör ve iyi bir kablo kullanın. |
-| Adaptör 5 A bildirmiyor; SSD'ye yeterli güç gitmeyebilir. | Adaptör 5 V / 5 A vermiyor. Resmi 27 W adaptöre geçin. |
-| SSD yavaş porta takılı. Mavi (USB 3) porta takın. | SSD siyah (USB 2) porttadır. Mavi porta takın. |
-| Kutu çok ısındı (N °C). Havalandırmayı kontrol edin. | Fanı ve kasanın hava deliklerini kontrol edin. |
+| Disk dolmak üzere (%N dolu). | Diskin %90'ı dolu. Gereksiz videoları silin ya da arşiv listesinden Crash Course / TED satırlarını çıkarın ("SSD'de yer nasıl kullanılır?" bölümüne bakın; yalnız satırı çıkarmak yer açmaz, indirilmiş dosyayı da silmelisiniz). |
+| Güç yetersiz (düşük voltaj). Resmi 5 V / 2,5 A adaptörü kullanın. | Pi yeterli elektrik alamadı. Resmi 5 V / 2,5 A adaptör ve iyi bir kablo kullanın; SSD'nin de çok akım çekmediğinden emin olun. |
+| SSD yavaş bağlantıda. Başka bir USB portu ya da kablo deneyin. | SSD beklenenden yavaş bağlanmış. Başka bir USB portu ya da başka bir kablo deneyin. (Pi 3B'de USB 2 normaldir; uyarı yalnız 480 Mbps'in altına inince çıkar.) |
+| Kutu çok ısındı (N °C). Havalandırmayı kontrol edin. | Kasanın hava deliklerini kontrol edin; Pi 3B'de fan yoktur, gerekirse soğutucu takın. |
 | Vikipedi (Kiwix) / Filmler (Jellyfin) / Web sunucusu / Ağ klasörleri (Samba) çalışmıyor. | İlgili servis durmuş. `sudo systemctl restart kiwix` / `jellyfin` / `nginx` / `smbd` deneyin. Sürerse `sudo ./kur.sh`'yi yeniden çalıştırın. Kiwix, arşivler indirilmeden önce çalışmayabilir. |
 | N video hazırlanamadı. | Bazı videolar hazırlanamadı (bozuk dosya olabilir). Orijinal dosya silinmez. Hangi dosyalar olduğu `sudo ./durum.sh` çıktısında uyarının altında yazar; ayrıntı için `journalctl -u kutu-video \| grep HATA`. Dosyayı değiştirin ya da silin. Aynı dosyaları yeniden denemek için: `sudo -u kutu env PYTHONPATH=/opt/aile-kutusu python3 -m kutu.video yeniden-dene` |
 | SSD yıpranmış (%N). Yedeğini alıp değiştirmeyi düşünün. | SSD ömrünün sonuna yaklaşıyor. |
 
-Wi-Fi ağı görünmüyorsa telefon 5 GHz desteklemiyor olabilir. 2.4 GHz'e geçmek için (internet gerekmez;
-Ethernet ile SSH'tan yazın; `AileKutusu`, Wi-Fi adınız ne olursa olsun bağlantının iç adıdır):
-
-```
-sudo nmcli connection modify AileKutusu 802-11-wireless.band bg 802-11-wireless.channel 6 && sudo nmcli connection up AileKutusu
-```
-
-Sonraki `sudo ./kur.sh` çalıştırmaları da bunu korusun diye `/etc/aile-kutusu/ayarlar.conf` içinde
-`WIFI_BANT='bg'` yapın (ör. `sudo nano /etc/aile-kutusu/ayarlar.conf`).
+Wi-Fi ağı görünmüyorsa telefon 2.4 GHz ağları listelemiyor olabilir (nadir) ya da kutu henüz açılışını
+tamamlamamıştır; bir dakika bekleyin. Pi 3B Wi-Fi'si yalnız 2.4 GHz kanal 6'da yayın yapar;
+`/etc/aile-kutusu/ayarlar.conf` içindeki `WIFI_BANT` bu cihazda her kurulumda `bg` olarak zorlanır.
 
 ## Lisans ve bildirimler
 

@@ -102,3 +102,43 @@ def test_kullanim_harita_ve_organic_maps():
 def test_kontrol_listesi_harita():
     assert "sudo ./harita-indir.sh" in KONTROL
     assert "http://kutu.lan/harita/" in KONTROL
+
+
+TASARIM = (DEPO / "docs" / "2026-12-15-aile-kutusu-tasarim.md").read_text(encoding="utf-8")
+
+
+def test_readme_pi3():
+    assert "-b pi3" in README
+    assert "Pi 3B" in README and "512 GB" in README
+    assert "5 V / 2,5 A" in README
+    assert "27 W" not in README
+    assert "`main`" in README
+    assert "64 bit" in README
+    assert "2.4 GHz" in README
+    assert "HEVC" in README
+    assert "wikipedia_en_all_maxi" not in README.split("Eski bir `main`")[0]
+
+
+def test_kontrol_listesi_pi3():
+    for parca in ("h264_v4l2m2m", "swapon", "zram", "vcgencmd get_throttled",
+                  "free -h", "kanal", "720"):
+        assert parca in KONTROL, parca
+    assert "Raspberry Pi 5" not in KONTROL
+
+
+def test_kullanim_pi3():
+    assert "720p" in KULLANIM
+    assert "4–6 kişi" in KULLANIM
+    assert "(uzun sürebilir)" in KULLANIM
+
+
+def test_tasarim_pi3_bolumu():
+    assert "## 11. Pi 3B sürümü" in TASARIM
+    assert "2026-12-17-pi3-surumu-design.md" in TASARIM
+    assert (DEPO / "docs" / "superpowers" / "specs"
+            / "2026-12-17-pi3-surumu-design.md").is_file()
+
+
+def test_readme_uyari_tablosu_profil_metinleri():
+    assert "Resmi 5 V / 2,5 A adaptörü kullanın." in README
+    assert "Başka bir USB portu ya da kablo deneyin." in README
